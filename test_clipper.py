@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ass_time, build_ass, render
+from clipper import ass_time, build_ass, peak_windows, render
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -26,5 +26,11 @@ with tempfile.TemporaryDirectory() as d:
     size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
                            "-of", "csv=p=0", str(dst)], capture_output=True, text=True, check=True).stdout.strip()
     assert size == "1080,1920", size
+
+hm = [{"start_time": i * 10, "end_time": i * 10 + 10, "value": v} for i, v in enumerate([0.1, 0.9, 0.85, 0.2, 0.3, 1.0, 0.1])]
+w = peak_windows(hm, n=3, length=30)
+assert w[0] == (40, 70), w            # top peak (50-60s) centred in a 30s window
+assert all(abs(a - b) >= 30 for (a, _), (b, _) in zip(w, w[1:])), w  # no overlaps
+assert peak_windows([], 3, 30) == []
 
 print("all tests passed")

@@ -94,7 +94,7 @@ def transcribe(path):
     if _model is None:
         from faster_whisper import WhisperModel
         _model = WhisperModel(os.environ.get("WHISPER_MODEL", "base"), device="cpu", compute_type="int8")
-    segments, _ = _model.transcribe(str(path), word_timestamps=True, vad_filter=True)
+    segments, _ = _model.transcribe(str(path), language="en", word_timestamps=True, vad_filter=True)
     return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
 
 
@@ -128,45 +128,106 @@ def render(src, ass, dst):
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst)], check=True)
 
 
+# ---------- YouTube ----------
+
+def ytdlp_json(*args):
+    out = subprocess.run(["yt-dlp", "-J", "--no-warnings", *args], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def peak_windows(heatmap, n=3, length=45):
+    """The n most re-watched moments (YouTube's 'most replayed' graph) as non-overlapping (start, end) windows."""
+    picks = []
+    for h in sorted(heatmap, key=lambda h: -h["value"]):
+        start = max(0, (h["start_time"] + h["end_time"]) / 2 - length / 2)
+        if all(abs(start - p) >= length for p in picks):
+            picks.append(start)
+        if len(picks) == n:
+            break
+    return [(round(p), round(p + length)) for p in picks]
+
+
+def youtube_moments(channel, campaign):
+    cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=campaign.get("hours", 48))).strftime("%Y%m%d")
+    for tab in ("videos", "streams"):
+        try:
+            entries = ytdlp_json("--flat-playlist", "--playlist-end", "5", f"{channel.rstrip('/')}/{tab}")["entries"]
+        except Exception:
+            continue  # channel has no such tab
+        for e in entries:
+            v = ytdlp_json(f"https://www.youtube.com/watch?v={e['id']}")
+            if v.get("upload_date", "0") < cutoff:
+                continue
+            # shortcut: videos without a 'most replayed' graph yet (too new or too few views) are skipped
+            for a, b in peak_windows(v.get("heatmap") or [], campaign.get("per_video", 3), campaign.get("clip_seconds", 45)):
+                yield {"id": f"yt:{v['id']}@{a}", "url": v["webpage_url"], "title": v["title"],
+                       "who": v.get("channel", ""), "views": v.get("view_count") or 0, "section": (a, b)}
+
+
 # ---------- Pipeline ----------
 
-def make_and_send(clip, campaign, s):
-    key = hashlib.md5(clip["id"].encode()).hexdigest()[:12]  # Telegram button data is max 64 bytes
+def twitch_moments(login, campaign, headers):
+    for c in top_clips(login, campaign.get("hours", 48), headers):
+        yield {"id": c["id"], "url": c["url"], "title": c["title"], "who": c["broadcaster_name"],
+               "views": c["view_count"], "section": None}
+
+
+def download(m, dst):
+    cmd = ["yt-dlp", "-q", "--no-warnings", "-f", "bv*[height<=1080]+ba/b", "--merge-output-format", "mp4", "-o", str(dst)]
+    if m["section"]:
+        a, b = m["section"]
+        cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts"]
+    subprocess.run(cmd + [m["url"]], check=True)
+
+
+def make_and_send(m, campaign, s):
+    key = hashlib.md5(m["id"].encode()).hexdigest()[:12]  # Telegram button data is max 64 bytes
     WORK.mkdir(exist_ok=True)
     src, ass, dst = WORK / f"{key}.mp4", WORK / f"{key}.ass", WORK / f"{key}_v.mp4"
-    subprocess.run(["yt-dlp", "-q", "-o", str(src), clip["url"]], check=True)
+    download(m, src)
     ass.write_text(build_ass(transcribe(src)))
     render(src, ass, dst)
-    caption = f"{clip['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
+    caption = f"{m['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
                                     {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
-    info = (f"[{campaign['name']}] {clip['broadcaster_name']} · {clip['view_count']} views\n\n{caption}")
+    at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
+    info = f"[{campaign['name']}] {m['who']} · {m['views']} views{at}\n{m['url']}\n\n{caption}"
     with open(dst, "rb") as f:
         tg("sendVideo", files={"video": f}, data={
             "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
             "reply_markup": json.dumps(buttons)})
-    s["pending"][key] = {"source": clip["url"], "campaign": campaign["name"], "caption": caption}
+    s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption}
+
+
+def moments(campaign):
+    if campaign.get("twitch"):
+        headers = twitch_headers()
+        for login in campaign["twitch"]:
+            yield from twitch_moments(login, campaign, headers)
+    for channel in campaign.get("youtube", []):
+        yield from youtube_moments(channel, campaign)
 
 
 def main():
     s = load_state()
     handle_approvals(s)
-    headers = twitch_headers()
     made = 0
     for campaign in json.loads((ROOT / "campaigns.json").read_text()):
-        for login in campaign.get("twitch", []):
-            for clip in top_clips(login, campaign.get("hours", 48), headers):
+        try:
+            for m in moments(campaign):
                 if made >= MAX_PER_RUN:
                     break
-                if clip["id"] in s["seen"] or clip["view_count"] < campaign.get("min_views", 50):
+                if m["id"] in s["seen"] or m["views"] < campaign.get("min_views", 50):
                     continue
-                s["seen"].append(clip["id"])
+                s["seen"].append(m["id"])
                 try:
-                    make_and_send(clip, campaign, s)
+                    make_and_send(m, campaign, s)
                     made += 1
                 except Exception as e:  # one bad clip must not stop the run
-                    print(f"Skipped {clip['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")
+                    print(f"Skipped {m['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")
                 save_state(s)
+        except Exception as e:  # one broken source must not stop the other campaigns
+            print(f"Campaign {campaign['name']} failed: {str(e).replace(TG_TOKEN or '\0', '***')}")
     print(f"Sent {made} new clip(s) for approval.")
 
 

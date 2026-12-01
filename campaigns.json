@@ -1,9 +1,11 @@
 [
   {
-    "name": "Example campaign - replace me",
-    "twitch": ["streamer_login_here"],
-    "tags": ["#example", "#clips"],
-    "hours": 48,
+    "name": "TJR",
+    "youtube": ["https://www.youtube.com/@TJRTrades", "https://www.youtube.com/@TRichesTrades"],
+    "tags": ["#TJR"],
+    "hours": 168,
+    "per_video": 3,
+    "clip_seconds": 45,
     "min_views": 50
   }
 ]

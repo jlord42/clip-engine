@@ -1,6 +1,7 @@
 # Clip engine
 
-Every 2 hours this finds the most-watched new Twitch clips of your campaign streamers,
+Every 2 hours this finds the most re-watched moments of your campaign streamers
+(YouTube's "most replayed" graph, or Twitch's most-viewed clips),
 turns each into a 9:16 video with big captions, and sends it to your Telegram with
 ✅ Approve / ❌ Reject buttons. Approve, and the bot replies with the caption to copy.
 Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit the link on Whop.
@@ -21,7 +22,9 @@ Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit
    and add four secrets:
    `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`.
 5. **Campaigns**: edit `campaigns.json`, adding one entry per campaign you joined:
-   - `twitch`: the streamers' Twitch usernames
+   - `youtube`: channel links, like `https://www.youtube.com/@TJRTrades`
+   - `twitch`: Twitch usernames
+   - `per_video` / `clip_seconds`: how many moments to cut from each YouTube video, and how long
    - `tags`: hashtags or mentions the campaign requires
    - `hours`: how far back to look
    - `min_views`: skip clips with fewer views
