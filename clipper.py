@@ -62,7 +62,7 @@ def handle_approvals(s):
 # ---------- Twitch ----------
 
 def twitch_headers():
-    r = requests.post("https://id.twitch.tv/oauth2/token", timeout=30, params={
+    r = requests.post("https://id.twitch.tv/oauth2/token", timeout=30, data={  # body, not URL: keeps the secret out of error text
         "client_id": os.environ["TWITCH_CLIENT_ID"],
         "client_secret": os.environ["TWITCH_CLIENT_SECRET"],
         "grant_type": "client_credentials"})
@@ -165,7 +165,7 @@ def main():
                     make_and_send(clip, campaign, s)
                     made += 1
                 except Exception as e:  # one bad clip must not stop the run
-                    print(f"Skipped {clip['url']}: {e}")
+                    print(f"Skipped {clip['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")
                 save_state(s)
     print(f"Sent {made} new clip(s) for approval.")
 
