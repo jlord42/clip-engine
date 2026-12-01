@@ -1,7 +1,8 @@
-"""Clip engine: find the most-watched Twitch clips of your campaign streamers,
+"""Clip engine: find the most re-watched moments of your campaign streamers,
 make them vertical with burned-in captions, and send them to Telegram for approval.
 
-Run once per scheduled job (see .github/workflows/clip.yml). State lives in state.json.
+Run once per scheduled job (Windows Task Scheduler or GitHub Actions). State lives in state.json.
+Keys come from environment variables or a local .env file (KEY=value lines).
 """
 import hashlib
 import json
@@ -13,6 +14,11 @@ import datetime as dt
 import requests
 
 ROOT = pathlib.Path(__file__).parent
+if (ROOT / ".env").exists():
+    for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
+        k, sep, v = line.partition("=")
+        if sep and not k.strip().startswith("#"):
+            os.environ.setdefault(k.strip(), v.strip().strip('"'))
 STATE = ROOT / "state.json"
 WORK = ROOT / "work"
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
@@ -122,10 +128,11 @@ def render(src, ass, dst):
     """Landscape -> 9:16: blurred full-screen copy behind the original, captions on top."""
     graph = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:5[bg];"
              "[0:v]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
-             f"ass={ass}[v]")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-filter_complex", graph,
+             f"ass={pathlib.Path(ass).name}[v]")  # bare name + cwd: "C:\..." paths break ffmpeg filters
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
-                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst)], check=True)
+                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
+                   check=True, cwd=pathlib.Path(ass).resolve().parent)
 
 
 # ---------- YouTube ----------

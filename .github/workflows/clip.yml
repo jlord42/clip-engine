@@ -1,9 +1,11 @@
 name: clip
 
 on:
-  schedule:
-    - cron: "17 */2 * * *"   # every 2 hours; button presses are picked up on the next run
-  workflow_dispatch:          # "Run workflow" button for an instant run
+  # No schedule: YouTube blocks GitHub's servers, so the engine runs on your PC instead.
+  # Two copies running would steal each other's Telegram button presses.
+  # schedule:
+  #   - cron: "17 */2 * * *"
+  workflow_dispatch:          # "Run workflow" button for a manual run
 
 permissions:
   contents: write
