@@ -130,9 +130,16 @@ def render(src, ass, dst):
 
 # ---------- YouTube ----------
 
+def run(cmd):
+    """Run a command; on failure raise with the end of its error output so logs say why."""
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f"{cmd[0]} failed: {r.stderr.strip()[-400:]}")
+    return r.stdout
+
+
 def ytdlp_json(*args):
-    out = subprocess.run(["yt-dlp", "-J", "--no-warnings", *args], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+    return json.loads(run(["yt-dlp", "-J", "--no-warnings", *args]))
 
 
 def peak_windows(heatmap, n=3, length=45):
@@ -155,7 +162,11 @@ def youtube_moments(channel, campaign):
         except Exception:
             continue  # channel has no such tab
         for e in entries:
-            v = ytdlp_json(f"https://www.youtube.com/watch?v={e['id']}")
+            try:
+                v = ytdlp_json(f"https://www.youtube.com/watch?v={e['id']}")
+            except Exception as err:  # one unreadable video must not stop the channel
+                print(f"Skipped video {e['id']}: {err}")
+                continue
             if v.get("upload_date", "0") < cutoff:
                 continue
             # shortcut: videos without a 'most replayed' graph yet (too new or too few views) are skipped
@@ -177,7 +188,7 @@ def download(m, dst):
     if m["section"]:
         a, b = m["section"]
         cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts"]
-    subprocess.run(cmd + [m["url"]], check=True)
+    run(cmd + [m["url"]])
 
 
 def make_and_send(m, campaign, s):
