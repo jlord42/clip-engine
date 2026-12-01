@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Example campaign - replace me",
+    "twitch": ["streamer_login_here"],
+    "tags": ["#example", "#clips"],
+    "hours": 48,
+    "min_views": 50
+  }
+]
