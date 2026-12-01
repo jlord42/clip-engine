@@ -9,8 +9,8 @@ Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit
 
 1. **Telegram bot**: in Telegram, message `@BotFather`, send `/newbot`, follow the steps.
    Keep the token it gives you. Then open your new bot and send it any message.
-2. **Your chat ID**: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser
-   (put your token in place of `<TOKEN>`). Copy the number after `"chat":{"id":`.
+2. **Your chat ID**: in Telegram, message `@userinfobot`. It replies with your **Id**,
+   a number like `123456789`. That number is your chat ID.
 3. **Twitch app**: go to https://dev.twitch.tv/console/apps, then **Register Your Application**:
    any name, redirect URL `http://localhost`, category *Other*, client type *Confidential*.
    Copy the **Client ID**, then press **New Secret** and copy it.
