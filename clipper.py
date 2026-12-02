@@ -135,7 +135,14 @@ def transcribe(path):
     if _model is None:
         from faster_whisper import WhisperModel
         _model = WhisperModel(os.environ.get("WHISPER_MODEL", "base"), device="cpu", compute_type="int8")
-    segments, _ = _model.transcribe(str(path), language="en", word_timestamps=True, vad_filter=True)
+    # Decode with ffmpeg ourselves: faster-whisper's own decoder (PyAV) breaks across versions.
+    import numpy as np
+    pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True).stdout  # no audio track -> ffmpeg fails with empty output
+    audio = np.frombuffer(pcm, np.float32)
+    if not audio.size:
+        return []  # clip has no sound: send it without captions
+    segments, _ = _model.transcribe(audio, language="en", word_timestamps=True, vad_filter=True)
     return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
 
 
@@ -269,19 +276,22 @@ def moments(campaign):
 def main():
     s = load_state()
     handle_approvals(s)
-    made = 0
+    made = tries = 0
+    failed = s.setdefault("failed", {})
     for campaign in json.loads((ROOT / "campaigns.json").read_text()):
         try:
             for m in moments(campaign):
-                if made >= MAX_PER_RUN:
+                if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
                     break
-                if m["id"] in s["seen"] or m["views"] < campaign.get("min_views", 50):
+                if m["id"] in s["seen"] or failed.get(m["id"], 0) >= 2 or m["views"] < campaign.get("min_views", 50):
                     continue
-                s["seen"].append(m["id"])
+                tries += 1
                 try:
                     make_and_send(m, campaign, s)
+                    s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
                 except Exception as e:  # one bad clip must not stop the run
+                    failed[m["id"]] = failed.get(m["id"], 0) + 1
                     print(f"Skipped {m['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")
                 save_state(s)
         except Exception as e:  # one broken source must not stop the other campaigns
