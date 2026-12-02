@@ -28,7 +28,8 @@
       "Never negative about Jason, no hate farming, no logos, no botting or reposts",
       "Pool campaign: approved views across all your clips must reach 700,000"
     ],
-    "videos": []
+    "videos": [],
+    "layout": "split"
   },
   {
     "name": "TJR",
@@ -42,6 +43,7 @@
     "hours": 168,
     "per_video": 3,
     "clip_seconds": 45,
-    "min_views": 50
+    "min_views": 50,
+    "layout": "auto"
   }
 ]

@@ -86,11 +86,13 @@ camps = [{"name": "TJR"}, {"name": "JasonTheWeen"}]
 st = {"tg_offset": 0, "pending": {"k1": {"caption": "cap", "checklist": "Post on: TikTok"}}, "done": {}}
 updates = [
     {"update_id": 1, "message": {"chat": {"id": 42}, "message_id": 7, "text": "clip this https://youtu.be/abc pls"}},
+    {"update_id": 0, "message": {"chat": {"id": 42}, "message_id": 6, "text": "https://youtu.be/vlog full"}},
     {"update_id": 2, "message": {"chat": {"id": 666}, "message_id": 8, "text": "https://evil.example/x"}},
 ]
 clipper.tg = lambda method, **kw: sent.append((method, kw.get("data", {}))) or (updates if method == "getUpdates" else {})
 clipper.handle_telegram(st, camps)
-assert list(st["asks"].values()) == ["https://youtu.be/abc"], st["asks"]  # stranger's link ignored
+assert list(st["asks"].values()) == [{"url": "https://youtu.be/abc", "layout": None},  # stranger's link ignored,
+                                     {"url": "https://youtu.be/vlog", "layout": "full"}], st["asks"]  # word picks template
 lk = next(iter(st["asks"]))
 updates = [
     {"update_id": 3, "callback_query": {"data": f"c:{lk}:1", "message": {"chat": {"id": 42}, "message_id": 9}}},

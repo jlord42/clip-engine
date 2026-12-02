@@ -52,10 +52,10 @@ LINK = re.compile(r"https?://\S+")
 LINK_DAYS = 3  # a pasted link is clipped for this long, then dropped
 
 
-def ask_campaign(s, url, campaigns, reply_to):
+def ask_campaign(s, url, layout, campaigns, reply_to):
     """Someone pasted a link: ask which campaign it is for, with one button per campaign."""
     lk = hashlib.md5(url.encode()).hexdigest()[:10]
-    s.setdefault("asks", {})[lk] = url
+    s.setdefault("asks", {})[lk] = {"url": url, "layout": layout}
     buttons = [[{"text": c["name"], "callback_data": f"c:{lk}:{i}"}] for i, c in enumerate(campaigns)]
     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": reply_to, "text": "Which campaign is this for?",
                             "reply_markup": json.dumps({"inline_keyboard": buttons})})
@@ -70,17 +70,19 @@ def handle_telegram(s, campaigns):
         s["tg_offset"] = u["update_id"] + 1
         msg = u.get("message")
         if msg and str(msg["chat"]["id"]) == CHAT:
-            for url in LINK.findall(msg.get("text", "")):
-                ask_campaign(s, url, campaigns, msg["message_id"])
+            text = msg.get("text", "")
+            layout = next((w for w in ("full", "split") if re.search(rf"\b{w}\b", LINK.sub("", text), re.I)), None)
+            for url in LINK.findall(text):
+                ask_campaign(s, url, layout, campaigns, msg["message_id"])
         q = u.get("callback_query")
         if q and str(q["message"]["chat"]["id"]) == CHAT:
             kind, _, rest = q["data"].partition(":")
             if kind == "c":  # campaign picked for a pasted link
                 lk, _, i = rest.partition(":")
-                url = s.get("asks", {}).pop(lk, None)
-                if url and i.isdigit() and int(i) < len(campaigns):
+                ask = s.get("asks", {}).pop(lk, None)
+                if ask and i.isdigit() and int(i) < len(campaigns):
                     name = campaigns[int(i)]["name"]
-                    s.setdefault("links", []).append({"url": url, "campaign": name, "added": time.time()})
+                    s.setdefault("links", []).append({**ask, "campaign": name, "added": time.time()})
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
                                             "text": f"📥 Queued for {name}. Clips come on the next run (within the hour)."})
             elif item := s["pending"].pop(rest, None):  # approve / reject a clip
@@ -424,7 +426,9 @@ def analyse(src, W, H, matcher, preview):
     cv2.putText(view, f"motion {score:.1f}", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 255), 4)
     preview.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(preview), cv2.resize(view, (960, int(960 * H / W))))
-    return cam, score
+    centres = sorted(b[0] + b[2] / 2 for b in (max(fr, key=lambda b: b[2] * b[3]) for fr in per_frame if fr))
+    face_x = centres[len(centres) // 2] if centres else None  # middle of the person, for the full-screen crop
+    return cam, score, face_x
 
 
 def render(src, ass, dst, cam):
@@ -445,6 +449,19 @@ def render(src, ass, dst, cam):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()),
                     "-loop", "1", "-i", mask, "-loop", "1", "-i", frame, "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                    "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
+                   check=True, cwd=folder)
+
+
+FULL_CAPTION_Y = 1250  # full-screen template: lower middle, above TikTok/Reels' bottom text and buttons
+
+
+def render_full(src, ass, dst, x, w):
+    """Full-screen vertical template (vlogs, IRL, talking): a 9:16 slice of the frame at x, captions low-centre."""
+    folder = pathlib.Path(ass).resolve().parent
+    graph = f"[0:v]crop={w}:ih:{x}:0,scale=1080:1920,ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
+                    "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
                    check=True, cwd=folder)
 
@@ -571,16 +588,27 @@ def make_and_send(m, campaign, s):
         raise NotUsable("Just Chatting, not gameplay")
     download(m, src)
     W, H = frame_size(src)
-    cam, score = analyse(src, W, H, matcher_for(campaign), WORK / "previews" / f"{key}.jpg")
+    cam, score, face_x = analyse(src, W, H, matcher_for(campaign), WORK / "previews" / f"{key}.jpg")
     if fixed := campaign.get("cam"):  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
         cam = tuple(int(f * d) // 2 * 2 for f, d in zip(fixed, (W, H, W, H)))
-    print(f"{m['url']}: webcam {cam}, motion {score:.1f}")
-    if not cam:
-        raise NotUsable("streamer's face not on a webcam")
-    if score < campaign.get("min_motion", 0):
-        raise NotUsable(f"looks like a lobby/menu (motion {score:.1f})")
-    ass.write_text(build_ass(transcribe(src), caption_y(card_height(cam))))
-    render(src, ass, dst, cam)
+    # Templates: "split" = webcam card over gameplay, "full" = full-screen vertical (vlogs),
+    # "auto" = split when there's a webcam over moving gameplay, else full. A pasted link can override.
+    layout = m.get("layout") or campaign.get("layout", "auto")
+    if layout == "auto":
+        layout = "split" if cam and score >= campaign.get("min_motion", 15) else "full"
+    print(f"{m['url']}: {layout}, webcam {cam}, motion {score:.1f}")
+    if layout == "split":
+        if not cam:
+            raise NotUsable("streamer's face not on a webcam")
+        if score < campaign.get("min_motion", 0):
+            raise NotUsable(f"looks like a lobby/menu (motion {score:.1f})")
+        ass.write_text(build_ass(transcribe(src), caption_y(card_height(cam))))
+        render(src, ass, dst, cam)
+    else:
+        cw = min(W, H * 9 // 16) // 2 * 2
+        x = int(min(max(0, (face_x or W / 2) - cw / 2), W - cw)) // 2 * 2
+        ass.write_text(build_ass(transcribe(src), FULL_CAPTION_Y))
+        render_full(src, ass, dst, x, cw)
     if PREVIEW_ONLY:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2", "-i", str(dst), "-frames:v", "1",
                         "-vf", "scale=540:960", str(WORK / "previews" / f"{key}_final.jpg")], check=True)
@@ -604,9 +632,11 @@ def link_moments(link, campaign):
     """A link pasted into Telegram. Twitch past streams use viewers' clips; anything else the video's own signal."""
     try:
         if vod := re.search(r"twitch\.tv/videos/(\d+)", link["url"]):
-            yield from map(as_moment, vod_clips(vod[1], twitch_headers()))
+            found = map(as_moment, vod_clips(vod[1], twitch_headers()))
         else:
-            yield from video_moments(link["url"], campaign)
+            found = video_moments(link["url"], campaign)
+        for m in found:
+            yield {**m, "layout": link.get("layout")}
     except Exception as e:  # tell the user once, then drop the link
         link["added"] = 0
         why = str(e).replace(TG_TOKEN or "\0", "***")[-300:]
