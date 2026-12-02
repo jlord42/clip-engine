@@ -87,7 +87,9 @@ def top_clips(login, hours, headers):
     r = requests.get("https://api.twitch.tv/helix/clips", headers=headers, timeout=30,
                      params={"broadcaster_id": users[0]["id"], "started_at": since, "first": 20})
     r.raise_for_status()
-    return sorted(r.json()["data"], key=lambda c: -c["view_count"])
+    clips = sorted(r.json()["data"], key=lambda c: -c["view_count"])
+    print(f"Twitch {login}: {len(clips)} clips in the last {hours}h, top views {clips[0]['view_count'] if clips else 0}")
+    return clips
 
 
 # ---------- Captions + render ----------
