@@ -1,10 +1,10 @@
 name: clip
 
 on:
-  # No schedule: YouTube blocks GitHub's servers, so the engine runs on your PC instead.
-  # Two copies running would steal each other's Telegram button presses.
-  # schedule:
-  #   - cron: "17 */2 * * *"
+  # Hourly: pool campaigns reward posting early. (If you also run it on a PC, turn this off:
+  # two copies would steal each other's Telegram button presses.)
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:          # "Run workflow" button for a manual run
     inputs:
       preview_only:

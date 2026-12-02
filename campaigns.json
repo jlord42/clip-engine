@@ -15,7 +15,7 @@
     ],
     "face": "faces/jasontheween.jpg",
     "gameplay_only": true,
-    "min_motion": 1.5
+    "min_motion": 15
   },
   {
     "name": "TJR",
