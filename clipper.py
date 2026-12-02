@@ -10,6 +10,7 @@ import os
 import pathlib
 import re
 import subprocess
+import time
 import datetime as dt
 
 import requests
@@ -47,25 +48,49 @@ def tg(method, **kw):
     return r.json()["result"]
 
 
-def handle_approvals(s):
-    """Read button presses since the last run. Only presses from your own chat count."""
+LINK = re.compile(r"https?://\S+")
+LINK_DAYS = 3  # a pasted link is clipped for this long, then dropped
+
+
+def ask_campaign(s, url, campaigns, reply_to):
+    """Someone pasted a link: ask which campaign it is for, with one button per campaign."""
+    lk = hashlib.md5(url.encode()).hexdigest()[:10]
+    s.setdefault("asks", {})[lk] = url
+    buttons = [[{"text": c["name"], "callback_data": f"c:{lk}:{i}"}] for i, c in enumerate(campaigns)]
+    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": reply_to, "text": "Which campaign is this for?",
+                            "reply_markup": json.dumps({"inline_keyboard": buttons})})
+
+
+def handle_telegram(s, campaigns):
+    """Read what happened in the chat since the last run: pasted links, campaign picks, approve/reject presses.
+    Only your own chat counts."""
     updates = tg("getUpdates", data={"offset": s["tg_offset"], "timeout": 0,
-                                     "allowed_updates": json.dumps(["callback_query"])})
+                                     "allowed_updates": json.dumps(["callback_query", "message"])})
     for u in updates:
         s["tg_offset"] = u["update_id"] + 1
+        msg = u.get("message")
+        if msg and str(msg["chat"]["id"]) == CHAT:
+            for url in LINK.findall(msg.get("text", "")):
+                ask_campaign(s, url, campaigns, msg["message_id"])
         q = u.get("callback_query")
-        if not q or str(q["message"]["chat"]["id"]) != CHAT:
-            continue
-        action, _, key = q["data"].partition(":")
-        item = s["pending"].pop(key, None)
-        if item:
-            approved = action == "ok"
-            s["done"][key] = {**item, "status": "approved" if approved else "rejected"}
-            if approved:
-                tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
-                                        "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
-                                                f"Caption to copy:\n\n{item['caption']}"})
-        save_state(s)  # after each press, so a crash never replays it
+        if q and str(q["message"]["chat"]["id"]) == CHAT:
+            kind, _, rest = q["data"].partition(":")
+            if kind == "c":  # campaign picked for a pasted link
+                lk, _, i = rest.partition(":")
+                url = s.get("asks", {}).pop(lk, None)
+                if url and i.isdigit() and int(i) < len(campaigns):
+                    name = campaigns[int(i)]["name"]
+                    s.setdefault("links", []).append({"url": url, "campaign": name, "added": time.time()})
+                    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                            "text": f"📥 Queued for {name}. Clips come on the next run (within the hour)."})
+            elif item := s["pending"].pop(rest, None):  # approve / reject a clip
+                approved = kind == "ok"
+                s["done"][rest] = {**item, "status": "approved" if approved else "rejected"}
+                if approved:
+                    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                            "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
+                                                    f"Caption to copy:\n\n{item['caption']}"})
+        save_state(s)  # after each update, so a crash never replays it
 
 
 # ---------- Twitch ----------
@@ -575,7 +600,24 @@ def make_and_send(m, campaign, s):
                          "checklist": checklist(campaign)}
 
 
-def moments(campaign):
+def link_moments(link, campaign):
+    """A link pasted into Telegram. Twitch past streams use viewers' clips; anything else the video's own signal."""
+    try:
+        if vod := re.search(r"twitch\.tv/videos/(\d+)", link["url"]):
+            yield from map(as_moment, vod_clips(vod[1], twitch_headers()))
+        else:
+            yield from video_moments(link["url"], campaign)
+    except Exception as e:  # tell the user once, then drop the link
+        link["added"] = 0
+        why = str(e).replace(TG_TOKEN or "\0", "***")[-300:]
+        print(f"Link failed {link['url']}: {why}")
+        tg("sendMessage", data={"chat_id": CHAT, "text": f"⚠️ Couldn't clip {link['url']}\n{why}"})
+
+
+def moments(campaign, links=()):
+    for link in links:  # pasted links first: you're waiting on them
+        if link["campaign"] == campaign["name"]:
+            yield from link_moments(link, campaign)
     if campaign.get("twitch") or campaign.get("twitch_vods"):
         headers = twitch_headers()
         for vod in campaign.get("twitch_vods", []):
@@ -591,16 +633,18 @@ def moments(campaign):
 def main():
     global save_state
     s = load_state()
+    campaigns = json.loads((ROOT / "campaigns.json").read_text())
     if PREVIEW_ONLY:
         save_state = lambda s: None  # noqa: E731 - a preview run leaves state.json untouched
     else:
-        handle_approvals(s)
+        handle_telegram(s, campaigns)
     made = tries = 0
     failed = s.setdefault("failed", {})
-    for campaign in json.loads((ROOT / "campaigns.json").read_text()):
+    links = s.setdefault("links", [])
+    for campaign in campaigns:
         try:
             matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
-            for m in moments(campaign):
+            for m in moments(campaign, links):
                 if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
                     break
                 if m["id"] in s["seen"] or failed.get(m["id"], 0) >= 2 or (m["views"] is not None and m["views"] < campaign.get("min_views", 50)):
@@ -619,6 +663,8 @@ def main():
                 save_state(s)
         except Exception as e:  # one broken source must not stop the other campaigns
             print(f"Campaign {campaign['name']} failed: {str(e).replace(TG_TOKEN or '\0', '***')}")
+    s["links"] = [lk for lk in links if time.time() - lk["added"] < LINK_DAYS * 86400]
+    save_state(s)
     print(f"Sent {made} new clip(s) for approval.")
 
 

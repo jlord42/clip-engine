@@ -77,4 +77,34 @@ cs = scout.campaigns(page)
 assert [c["url"][-2:] for c in cs] == ["b2", "a1"], cs  # deduped; $940 for 4 beats $9.7K for 55
 assert cs[1]["left"] == 9700 and cs[1]["clippers"] == 54 and cs[1]["rate"] == "$2"
 
+# Telegram: paste a link -> pick a campaign -> queued; approve still works; other chats are ignored.
+import clipper  # noqa: E402
+sent = []
+clipper.CHAT = "42"
+clipper.save_state = lambda st: None
+camps = [{"name": "TJR"}, {"name": "JasonTheWeen"}]
+st = {"tg_offset": 0, "pending": {"k1": {"caption": "cap", "checklist": "Post on: TikTok"}}, "done": {}}
+updates = [
+    {"update_id": 1, "message": {"chat": {"id": 42}, "message_id": 7, "text": "clip this https://youtu.be/abc pls"}},
+    {"update_id": 2, "message": {"chat": {"id": 666}, "message_id": 8, "text": "https://evil.example/x"}},
+]
+clipper.tg = lambda method, **kw: sent.append((method, kw.get("data", {}))) or (updates if method == "getUpdates" else {})
+clipper.handle_telegram(st, camps)
+assert list(st["asks"].values()) == ["https://youtu.be/abc"], st["asks"]  # stranger's link ignored
+lk = next(iter(st["asks"]))
+updates = [
+    {"update_id": 3, "callback_query": {"data": f"c:{lk}:1", "message": {"chat": {"id": 42}, "message_id": 9}}},
+    {"update_id": 4, "callback_query": {"data": "ok:k1", "message": {"chat": {"id": 42}, "message_id": 10}}},
+]
+clipper.handle_telegram(st, camps)
+assert st["links"][0]["url"] == "https://youtu.be/abc" and st["links"][0]["campaign"] == "JasonTheWeen"
+assert st["done"]["k1"]["status"] == "approved" and st["tg_offset"] == 5
+assert any("Post on: TikTok" in d.get("text", "") for _, d in sent)
+
+# A link that can't be read: you get told once and it's dropped.
+clipper.video_moments = lambda url, c: (_ for _ in ()).throw(RuntimeError("Sign in to confirm you're not a bot"))
+link = {"url": "https://youtu.be/abc", "campaign": "JasonTheWeen", "added": 1e12}
+assert list(clipper.moments({"name": "JasonTheWeen"}, [link])) == [] and link["added"] == 0
+assert "Couldn't clip" in sent[-1][1]["text"]
+
 print("all tests passed")

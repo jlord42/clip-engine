@@ -17,9 +17,17 @@ permissions:
 
 concurrency: clip
 
+defaults:
+  run:
+    shell: bash   # on a Windows PC runner this is Git Bash (install Git for Windows)
+
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   run:
-    runs-on: ubuntu-latest
+    # Set the repo variable RUNNER to "self-hosted" to run on your PC (YouTube blocks GitHub's servers).
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
