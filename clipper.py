@@ -150,27 +150,62 @@ def ass_time(t):
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
-CAM_H, GAME_H = 760, 1160  # 9:16 split: webcam panel on top, gameplay below (1080 wide)
+# 1080x1920 layout: blurred backdrop, rounded webcam card on top, caption in the gap, gameplay band below.
+# Margins keep clear of TikTok/Reels UI: top bar (~100px), sides (48px).
+CARD = (48, 100, 984, 600)     # webcam card x, y, w, h
+CAPTION_Y = 760                # caption centre, in the gap between card and gameplay
+SEAM = 820                     # gameplay band from here to the bottom
+RADIUS, BORDER = 40, 6
+ACCENT = (255, 150, 40)        # RGB: warm orange border + glow, like the reference clip
+HIGHLIGHT = "&H0000E5FF&"      # ASS colour (&HAABBGGRR): yellow for the word being spoken
 
 
 def build_ass(words, per_line=3):
-    """Big bold captions, a few words at a time, just under the webcam panel."""
-    out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "",
+    """Modern captions: Anton caps, 2-3 words at a time, spoken word in yellow, quick pop on each new line."""
+    out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "",
            "[V4+ Styles]",
            "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, "
            "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
-           f"Style: Default,DejaVu Sans,84,&H00FFFFFF,&H00000000,&H80000000,-1,1,7,2,8,60,60,{CAM_H + 30}", "",
+           "Style: Default,Anton,80,&H00FFFFFF,&H00000000,&H96000000,0,1,6,3,5,60,60,0", "",
            "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     for i in range(0, len(words), per_line):
         chunk = words[i:i + per_line]
-        text = " ".join(w["word"].strip() for w in chunk).upper()
-        text = text.replace("{", "(").replace("}", ")").replace("\\", "")  # ASS control chars
-        out.append(f"Dialogue: 0,{ass_time(chunk[0]['start'])},{ass_time(chunk[-1]['end'])},Default,,0,0,0,,{text}")
+        clean = [w["word"].strip().upper().replace("{", "(").replace("}", ")").replace("\\", "") for w in chunk]
+        for j, w in enumerate(chunk):
+            end = chunk[j + 1]["start"] if j + 1 < len(chunk) else w["end"]
+            pop = r"\fscx80\fscy80\t(0,90,\fscx100\fscy100)" if j == 0 else ""
+            text = " ".join(f"{{\\c{HIGHLIGHT}}}{t}{{\\c&H00FFFFFF&}}" if k == j else t for k, t in enumerate(clean))
+            out.append(f"Dialogue: 0,{ass_time(w['start'])},{ass_time(max(end, w['start'] + 0.05))},Default,,0,0,0,,"
+                       f"{{\\an5\\pos(540,{CAPTION_Y}){pop}}}{text}")
     return "\n".join(out) + "\n"
 
 
+def card_assets(folder):
+    """Rounded-corner mask for the webcam card, plus a full-frame border ring + soft glow overlay."""
+    import cv2
+    import numpy as np
+    mask_p, frame_p = folder / "card_mask.png", folder / "card_frame.png"
+    if mask_p.exists() and frame_p.exists():
+        return mask_p.name, frame_p.name
+    x, y, w, h = CARD
+    yy, xx = np.mgrid[0:1920, 0:1080].astype(np.float32)
+    qx = np.abs(xx - (x + w / 2)) - (w / 2 - RADIUS)
+    qy = np.abs(yy - (y + h / 2)) - (h / 2 - RADIUS)
+    sd = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - RADIUS  # <0 inside
+    inside = np.clip(0.5 - sd, 0, 1)
+    ring = np.clip(BORDER / 2 + 0.5 - np.abs(sd + BORDER / 2), 0, 1)
+    glow = np.where(sd > 0, np.exp(-sd / 16) * 0.6, 0)
+    alpha = np.maximum(ring, glow)
+    rgba = np.zeros((1920, 1080, 4), np.uint8)
+    rgba[..., 0], rgba[..., 1], rgba[..., 2] = ACCENT[2], ACCENT[1], ACCENT[0]  # OpenCV is BGR
+    rgba[..., 3] = (alpha * 255).astype(np.uint8)
+    cv2.imwrite(str(mask_p), (inside[y:y + h, x:x + w] * 255).astype(np.uint8))
+    cv2.imwrite(str(frame_p), rgba)
+    return mask_p.name, frame_p.name
+
+
 class NoWebcam(Exception):
-    """Clip has no visible face cam, so it can't be made in the split layout."""
+    """Clip has no visible face cam (or not the right person), so it can't be made in the split layout."""
 
 
 def frame_size(src):
@@ -196,8 +231,66 @@ def pick_face(per_frame):
     return tuple(sorted(b[i] for b in best)[len(best) // 2] for i in range(4))
 
 
-def find_cam(src, W, H):
-    """Locate the streamer's webcam: detect the face across 8 frames, then frame it at the panel's shape."""
+MODELS = {  # OpenCV Zoo face detector + face recogniser (Apache-2.0), downloaded once into models/
+    "det": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "rec": "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+}
+
+
+def model_file(name):
+    p = ROOT / "models" / MODELS[name].rsplit("/", 1)[1]
+    if not p.exists():
+        p.parent.mkdir(exist_ok=True)
+        r = requests.get(MODELS[name], timeout=120)
+        r.raise_for_status()
+        p.write_bytes(r.content)
+    return str(p)
+
+
+class FaceMatcher:
+    """Finds only the faces that match a reference photo (e.g. the campaign's streamer)."""
+    THRESHOLD = 0.363  # SFace cosine-similarity cut-off recommended by OpenCV
+
+    def __init__(self, photo):
+        import cv2
+        self.cv2 = cv2
+        self.det = cv2.FaceDetectorYN.create(model_file("det"), "", (320, 320), 0.8)
+        self.rec = cv2.FaceRecognizerSF.create(model_file("rec"), "")
+        img = cv2.imread(str(photo))
+        faces = self.faces(img)
+        if not faces:
+            raise RuntimeError(f"no face found in reference photo {photo}")
+        self.ref = self.feature(img, max(faces, key=lambda f: f[2] * f[3]))
+
+    def faces(self, img):
+        self.det.setInputSize((img.shape[1], img.shape[0]))
+        return [] if (f := self.det.detect(img)[1]) is None else list(f)
+
+    def feature(self, img, face):
+        return self.rec.feature(self.rec.alignCrop(img, face))
+
+    def boxes(self, img):
+        return [tuple(int(v) for v in f[:4]) for f in self.faces(img)
+                if self.rec.match(self.ref, self.feature(img, f), self.cv2.FaceRecognizerSF_FR_COSINE) >= self.THRESHOLD]
+
+
+_matchers = {}
+
+
+def matcher_for(campaign):
+    photo = campaign.get("face")
+    if not photo:
+        return None
+    if not (ROOT / photo).exists():
+        print(f"Reference photo {photo} missing: framing any webcam face instead")
+        return None
+    if photo not in _matchers:
+        _matchers[photo] = FaceMatcher(ROOT / photo)
+    return _matchers[photo]
+
+
+def find_cam(src, W, H, matcher=None):
+    """Locate the webcam: find the (matching) face across 8 frames, then frame it at the card's shape."""
     import cv2
     frames = WORK / "frames"
     frames.mkdir(parents=True, exist_ok=True)
@@ -205,32 +298,44 @@ def find_cam(src, W, H):
         f.unlink()
     subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(src), "-vf", "fps=1", "-frames:v", "8",
                     str(frames / "f%02d.png")], check=True)
-    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    per_frame = [[tuple(int(v) for v in b) for b in det.detectMultiScale(
-        cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2GRAY), 1.1, 6, minSize=(H // 20, H // 20))]
-        for f in sorted(frames.glob("*.png"))]
+    imgs = [cv2.imread(str(f)) for f in sorted(frames.glob("*.png"))]
+    if matcher:
+        per_frame = [matcher.boxes(img) for img in imgs]
+    else:
+        det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+        per_frame = [[tuple(int(v) for v in b) for b in det.detectMultiScale(
+            cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 1.1, 6, minSize=(H // 20, H // 20))] for img in imgs]
     face = pick_face(per_frame)
     if not face:
         return None
     fx, fy, fw, fh = face
-    cw = min(W, fw * 3.6)  # shortcut: fixed head-to-panel ratio; set "cam" in campaigns.json if a layout crops badly
-    ch = min(H, cw * CAM_H / 1080)
-    cw = ch * 1080 / CAM_H
+    cw = min(W, fw * 3.6)  # shortcut: fixed head-to-card ratio; set "cam" in campaigns.json if a layout crops badly
+    ch = min(H, cw * CARD[3] / CARD[2])
+    cw = ch * CARD[2] / CARD[3]
     x = min(max(0, fx + fw / 2 - cw / 2), W - cw)
     y = min(max(0, fy + fh * 0.6 - ch / 2), H - ch)
     return tuple(int(v) // 2 * 2 for v in (x, y, cw, ch))
 
 
 def render(src, ass, dst, cam):
-    """Split 9:16: webcam box `cam` (x, y, w, h in source pixels) on top, centre of the gameplay below, captions between."""
+    """Webcam box `cam` (x, y, w, h in source pixels) in a rounded glowing card on top, gameplay centre below."""
+    folder = pathlib.Path(ass).resolve().parent
+    mask, frame = card_assets(folder)
     x, y, w, h = cam
-    graph = (f"[0:v]split[a][b];[a]crop={w}:{h}:{x}:{y},scale=1080:{CAM_H}[cam];"
-             f"[b]crop=ih*1080/{GAME_H}:ih,scale=1080:{GAME_H}[game];"
-             f"[cam][game]vstack,ass={pathlib.Path(ass).name}[v]")  # bare name + cwd: "C:\\..." paths break ffmpeg filters
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
-                    "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+    cx, cy, cw, ch = CARD
+    gh = 1920 - SEAM
+    graph = ("[0:v]split=3[a][b][c];"
+             "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:3,eq=brightness=-0.3[bg];"
+             f"[b]crop={w}:{h}:{x}:{y},scale={cw}:{ch},format=rgba[cam];[1:v]format=gray[m];"
+             "[cam][m]alphamerge[card];"
+             f"[c]crop=ih*1080/{gh}:ih,scale=1080:{gh}[game];"
+             f"[bg][game]overlay=0:{SEAM}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0,"
+             f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]")  # relative paths: "C:\..." breaks filters
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()),
+                    "-loop", "1", "-i", mask, "-loop", "1", "-i", frame, "-filter_complex", graph,
+                    "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
-                   check=True, cwd=pathlib.Path(ass).resolve().parent)
+                   check=True, cwd=folder)
 
 
 # ---------- YouTube ----------
@@ -306,7 +411,7 @@ def make_and_send(m, campaign, s):
     download(m, src)
     W, H = frame_size(src)
     cam = campaign.get("cam")  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
-    cam = tuple(int(f * d) // 2 * 2 for f, d in zip(cam, (W, H, W, H))) if cam else find_cam(src, W, H)
+    cam = tuple(int(f * d) // 2 * 2 for f, d in zip(cam, (W, H, W, H))) if cam else find_cam(src, W, H, matcher_for(campaign))
     if not cam:
         raise NoWebcam("no webcam face found")
     ass.write_text(build_ass(transcribe(src)))

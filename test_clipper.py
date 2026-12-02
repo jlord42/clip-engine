@@ -12,9 +12,11 @@ assert ass_time(3725.25) == "1:02:05.25"
 words = [{"word": w, "start": i * 0.5, "end": i * 0.5 + 0.4} for i, w in enumerate(" no {way} he did that".split())]
 ass = build_ass(words)
 lines = [l for l in ass.splitlines() if l.startswith("Dialogue")]
-assert len(lines) == 2, lines
-assert lines[0].endswith("NO (WAY) HE"), lines[0]
-assert lines[0].split(",")[1:3] == ["0:00:00.00", "0:00:01.40"]
+assert len(lines) == 5, lines  # one event per spoken word, 3-word lines
+assert "(WAY) HE" in lines[0] and r"{\c&H0000E5FF&}NO" in lines[0], lines[0]  # first word highlighted
+assert r"\t(0,90" in lines[0] and r"\t(0,90" not in lines[1]  # pop only when a new line appears
+assert lines[0].split(",")[1:3] == ["0:00:00.00", "0:00:00.50"]  # until the next word starts
+assert lines[2].split(",")[1:3] == ["0:00:01.00", "0:00:01.40"]  # last word of the line: its own end
 
 with tempfile.TemporaryDirectory() as d:
     d = pathlib.Path(d)

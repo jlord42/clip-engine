@@ -29,6 +29,10 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: whisper-base
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: face-models-yunet2023mar-sface2021dec
       - run: python clipper.py
         env:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}

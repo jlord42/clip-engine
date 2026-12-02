@@ -12,7 +12,8 @@
     "min_views": 100,
     "twitch_vods": [
       "2944714058"
-    ]
+    ],
+    "face": "faces/jasontheween.jpg"
   },
   {
     "name": "TJR",
