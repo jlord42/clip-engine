@@ -46,13 +46,16 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MAX_CLIPS_PER_RUN: "15"
           PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2, pinned
-        if: always()
-        with:
-          name: previews
-          path: work/previews
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Publish previews to the "previews" branch
+        if: ${{ always() && inputs.preview_only }}
+        run: |
+          [ -d work/previews ] || exit 0
+          cd work/previews
+          git init -q -b previews
+          git config user.name clip-bot
+          git config user.email clip-bot@users.noreply.github.com
+          git add . && git commit -qm "Previews from run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" previews
       - name: Save state
         if: ${{ always() && !inputs.preview_only }}
         run: |
