@@ -1,6 +1,59 @@
 {
- "seen": [],
- "pending": {},
+ "seen": [
+  "PluckyJoyousHamPogChamp-VVMnar0Yac9sVlqc",
+  "BovineBlushingOctopusCclamChamp-bOXhaqMTPWr5Z9QL",
+  "MotionlessTenuousMosquitoThisIsSparta-UY1SIXVefLJrdDDM",
+  "ComfortablePiercingWaffleHumbleLife-p_AXLw__3q4m6s5V",
+  "StrongEmpathicMeatloafResidentSleeper-mUK83MC24FLZXzAx",
+  "SuperRelatedOysterCeilingCat-t3LhRF8Q-TqrSmMw",
+  "JazzySullenMacaroniDansGame-crQJrsE7FCv5yIEm",
+  "BlindingSnappyCheetahYouWHY-McZfoSbIYaJ5olG2",
+  "BreakableDaintyPastaDxCat-W3iwukMM-PQKQY37",
+  "LongSmoggyHummingbirdJKanStyle-aVvHbHAf4impcfNu",
+  "FinePopularTaroKappa-D8uw6piuZ54jbqfH",
+  "DarkTentativeEmuFunRun-1JmrjBwLnJYfBzte",
+  "SecretiveHilariousQueleaJebaited-Jh1U4WdHvPdWd6Ci",
+  "CredulousThirstyTortoiseSoBayed-OOotRWL37k1bpCKV",
+  "BlatantConcernedCaribouPeteZarollTie-WgxHe-d8gkF_91-r",
+  "MiniaturePlumpHerdKlappa-Yp_jQDgc3i7J2Uu5",
+  "TenderShinyRatChocolateRain-TQdpXlKHQqHOnHTU",
+  "HilariousChillyChowderOpieOP-tskOnpEgbViplX6P",
+  "InspiringTardyElephantYee-J_w9wIO_iPTD0_bZ",
+  "JoyousDullDolphinFrankerZ-mJxXNVsRWBTWw7DE",
+  "ProudTsundereEggDancingBanana-qOIeze3r8bpdWEvZ",
+  "PoliteZanyInternPlanking-C97XoYjCYesGgJn5",
+  "ArbitraryFancyCattleSeemsGood-ZH8yI8wgtb_g-B8P",
+  "FlaccidRenownedSaladChefFrank-Ioj5LNF96tD4Hfgt",
+  "CrazyBrightMilkPeteZarollTie-ud-nkgqhJqFFc8uu",
+  "LachrymosePoliteDelicataDendiFace-nDGrw5WAurMoXAkx"
+ ],
+ "pending": {
+  "307bebd6a15e": {
+   "source": "https://www.twitch.tv/jasontheween/clip/PluckyJoyousHamPogChamp-VVMnar0Yac9sVlqc",
+   "campaign": "JasonTheWeen",
+   "caption": "MAIL\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "65d3dea27e52": {
+   "source": "https://www.twitch.tv/jasontheween/clip/BovineBlushingOctopusCclamChamp-bOXhaqMTPWr5Z9QL",
+   "campaign": "JasonTheWeen",
+   "caption": "PROD ASKING OTHERS TO TAKE ACCOUNTABILITY.\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "f755c1ae9b97": {
+   "source": "https://www.twitch.tv/jasontheween/clip/ComfortablePiercingWaffleHumbleLife-p_AXLw__3q4m6s5V",
+   "campaign": "JasonTheWeen",
+   "caption": "...\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "0c5138432c45": {
+   "source": "https://www.twitch.tv/jasontheween/clip/DarkTentativeEmuFunRun-1JmrjBwLnJYfBzte",
+   "campaign": "JasonTheWeen",
+   "caption": "\ud83c\udfc6BIGGEST VAL CREATOR TOURNAMENT\ud83c\udfc6HUGE MASSIVE PRIZE POOL\ud83c\udfc6GAME DAY\ud83c\udfc6TIME TO WIN\ud83c\udfc6BACK TO MY ROOTS\ud83c\udfc6\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "bcf59f26b94b": {
+   "source": "https://www.twitch.tv/jasontheween/clip/FlaccidRenownedSaladChefFrank-Ioj5LNF96tD4Hfgt",
+   "campaign": "JasonTheWeen",
+   "caption": "wow\n\nJasonTheWeen #JasonTheWeen"
+  }
+ },
  "done": {},
  "tg_offset": 394851456,
  "failed": {}
