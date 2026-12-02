@@ -150,13 +150,16 @@ def ass_time(t):
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
+CAM_H, GAME_H = 760, 1160  # 9:16 split: webcam panel on top, gameplay below (1080 wide)
+
+
 def build_ass(words, per_line=3):
-    """Big bold captions, a few words at a time, in the lower middle of a 1080x1920 frame."""
+    """Big bold captions, a few words at a time, just under the webcam panel."""
     out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "",
            "[V4+ Styles]",
            "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, "
            "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
-           "Style: Default,DejaVu Sans,84,&H00FFFFFF,&H00000000,&H80000000,-1,1,6,2,2,60,60,520", "",
+           f"Style: Default,DejaVu Sans,84,&H00FFFFFF,&H00000000,&H80000000,-1,1,7,2,8,60,60,{CAM_H + 30}", "",
            "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     for i in range(0, len(words), per_line):
         chunk = words[i:i + per_line]
@@ -166,11 +169,64 @@ def build_ass(words, per_line=3):
     return "\n".join(out) + "\n"
 
 
-def render(src, ass, dst):
-    """Landscape -> 9:16: blurred full-screen copy behind the original, captions on top."""
-    graph = ("[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20:5[bg];"
-             "[0:v]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,"
-             f"ass={pathlib.Path(ass).name}[v]")  # bare name + cwd: "C:\..." paths break ffmpeg filters
+class NoWebcam(Exception):
+    """Clip has no visible face cam, so it can't be made in the split layout."""
+
+
+def frame_size(src):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                          "-of", "csv=p=0", str(src)], capture_output=True, text=True, check=True).stdout
+    w, h = out.strip().split(",")[:2]
+    return int(w), int(h)
+
+
+def pick_face(per_frame):
+    """per_frame: face boxes (x, y, w, h) found in each sampled frame. A webcam face stays put, so return the
+    box seen in the most frames (median of its matches), or None if no face shows up in at least 3 frames."""
+    best = []
+    for boxes in per_frame:
+        for x, y, w, h in boxes:
+            cx, cy = x + w / 2, y + h / 2
+            hits = [min(fr, key=lambda b: abs(b[0] + b[2] / 2 - cx) + abs(b[1] + b[3] / 2 - cy)) for fr in per_frame if fr]
+            hits = [b for b in hits if abs(b[0] + b[2] / 2 - cx) < w / 2 and abs(b[1] + b[3] / 2 - cy) < h / 2]
+            if len(hits) > len(best):
+                best = hits
+    if len(best) < 3:
+        return None
+    return tuple(sorted(b[i] for b in best)[len(best) // 2] for i in range(4))
+
+
+def find_cam(src, W, H):
+    """Locate the streamer's webcam: detect the face across 8 frames, then frame it at the panel's shape."""
+    import cv2
+    frames = WORK / "frames"
+    frames.mkdir(parents=True, exist_ok=True)
+    for f in frames.glob("*.png"):
+        f.unlink()
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(src), "-vf", "fps=1", "-frames:v", "8",
+                    str(frames / "f%02d.png")], check=True)
+    det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    per_frame = [[tuple(int(v) for v in b) for b in det.detectMultiScale(
+        cv2.cvtColor(cv2.imread(str(f)), cv2.COLOR_BGR2GRAY), 1.1, 6, minSize=(H // 20, H // 20))]
+        for f in sorted(frames.glob("*.png"))]
+    face = pick_face(per_frame)
+    if not face:
+        return None
+    fx, fy, fw, fh = face
+    cw = min(W, fw * 3.6)  # shortcut: fixed head-to-panel ratio; set "cam" in campaigns.json if a layout crops badly
+    ch = min(H, cw * CAM_H / 1080)
+    cw = ch * 1080 / CAM_H
+    x = min(max(0, fx + fw / 2 - cw / 2), W - cw)
+    y = min(max(0, fy + fh * 0.6 - ch / 2), H - ch)
+    return tuple(int(v) // 2 * 2 for v in (x, y, cw, ch))
+
+
+def render(src, ass, dst, cam):
+    """Split 9:16: webcam box `cam` (x, y, w, h in source pixels) on top, centre of the gameplay below, captions between."""
+    x, y, w, h = cam
+    graph = (f"[0:v]split[a][b];[a]crop={w}:{h}:{x}:{y},scale=1080:{CAM_H}[cam];"
+             f"[b]crop=ih*1080/{GAME_H}:ih,scale=1080:{GAME_H}[game];"
+             f"[cam][game]vstack,ass={pathlib.Path(ass).name}[v]")  # bare name + cwd: "C:\\..." paths break ffmpeg filters
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
@@ -248,8 +304,13 @@ def make_and_send(m, campaign, s):
     WORK.mkdir(exist_ok=True)
     src, ass, dst = WORK / f"{key}.mp4", WORK / f"{key}.ass", WORK / f"{key}_v.mp4"
     download(m, src)
+    W, H = frame_size(src)
+    cam = campaign.get("cam")  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
+    cam = tuple(int(f * d) // 2 * 2 for f, d in zip(cam, (W, H, W, H))) if cam else find_cam(src, W, H)
+    if not cam:
+        raise NoWebcam("no webcam face found")
     ass.write_text(build_ass(transcribe(src)))
-    render(src, ass, dst)
+    render(src, ass, dst, cam)
     caption = f"{m['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
                                     {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
@@ -290,6 +351,9 @@ def main():
                     make_and_send(m, campaign, s)
                     s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
+                except NoWebcam:  # won't change on retry: skip for good
+                    s["seen"].append(m["id"])
+                    print(f"Skipped {m['url']}: no webcam in shot")
                 except Exception as e:  # one bad clip must not stop the run
                     failed[m["id"]] = failed.get(m["id"], 0) + 1
                     print(f"Skipped {m['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")

@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ass_time, build_ass, peak_windows, render, twitch_seconds
+from clipper import ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:duration=3",
                     "-f", "lavfi", "-i", "sine=duration=3", "-shortest", str(src)], check=True)
     sub.write_text(ass)
-    render(src, sub, dst)
+    render(src, sub, dst, (0, 0, 640, 450))
     size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
                            "-of", "csv=p=0", str(dst)], capture_output=True, text=True, check=True).stdout.strip()
     assert size == "1080,1920", size
@@ -34,5 +34,11 @@ assert all(abs(a - b) >= 30 for (a, _), (b, _) in zip(w, w[1:])), w  # no overla
 assert peak_windows([], 3, 30) == []
 
 assert twitch_seconds("3h2m1s") == 10921 and twitch_seconds("45s") == 45
+
+# A webcam face stays put across frames; a one-off face in gameplay is ignored.
+cam = (100, 50, 80, 80)
+frames = [[cam, (900, 600, 60, 60)], [(102, 51, 80, 80)], [(99, 49, 82, 82)], [], [(101, 50, 80, 80)]]
+assert all(abs(a - b) <= 2 for a, b in zip(pick_face(frames), cam)), pick_face(frames)
+assert pick_face([[cam], [], []]) is None
 
 print("all tests passed")
