@@ -1,5 +1,12 @@
 [
   {
+    "name": "JasonTheWeen",
+    "twitch": ["jasontheween"],
+    "tags": ["JasonTheWeen", "#JasonTheWeen"],
+    "hours": 48,
+    "min_views": 500
+  },
+  {
     "name": "TJR",
     "youtube": ["https://www.youtube.com/@TJRTrades", "https://www.youtube.com/@TRichesTrades"],
     "tags": ["#TJR"],
