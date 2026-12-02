@@ -1,7 +1,35 @@
 {
- "seen": [],
- "pending": {},
+ "seen": [
+  "PluckyJoyousHamPogChamp-VVMnar0Yac9sVlqc",
+  "BovineBlushingOctopusCclamChamp-bOXhaqMTPWr5Z9QL",
+  "MotionlessTenuousMosquitoThisIsSparta-UY1SIXVefLJrdDDM",
+  "StrongEmpathicMeatloafResidentSleeper-mUK83MC24FLZXzAx"
+ ],
+ "pending": {
+  "307bebd6a15e": {
+   "source": "https://www.twitch.tv/jasontheween/clip/PluckyJoyousHamPogChamp-VVMnar0Yac9sVlqc",
+   "campaign": "JasonTheWeen",
+   "caption": "MAIL\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "65d3dea27e52": {
+   "source": "https://www.twitch.tv/jasontheween/clip/BovineBlushingOctopusCclamChamp-bOXhaqMTPWr5Z9QL",
+   "campaign": "JasonTheWeen",
+   "caption": "PROD ASKING OTHERS TO TAKE ACCOUNTABILITY.\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "615157c3e214": {
+   "source": "https://www.twitch.tv/jasontheween/clip/MotionlessTenuousMosquitoThisIsSparta-UY1SIXVefLJrdDDM",
+   "campaign": "JasonTheWeen",
+   "caption": "WW GUAVA\n\nJasonTheWeen #JasonTheWeen"
+  },
+  "ed8f06870477": {
+   "source": "https://www.twitch.tv/jasontheween/clip/StrongEmpathicMeatloafResidentSleeper-mUK83MC24FLZXzAx",
+   "campaign": "JasonTheWeen",
+   "caption": "MOODA\n\nJasonTheWeen #JasonTheWeen"
+  }
+ },
  "done": {},
  "tg_offset": 394851456,
- "failed": {}
+ "failed": {
+  "ComfortablePiercingWaffleHumbleLife-p_AXLw__3q4m6s5V": 1
+ }
 }
