@@ -6,6 +6,11 @@ on:
   # schedule:
   #   - cron: "17 */2 * * *"
   workflow_dispatch:          # "Run workflow" button for a manual run
+    inputs:
+      preview_only:
+        description: "Only make preview images (send nothing to Telegram)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,8 +45,16 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MAX_CLIPS_PER_RUN: "15"
-      - name: Save state
+          PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2, pinned
         if: always()
+        with:
+          name: previews
+          path: work/previews
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save state
+        if: ${{ always() && !inputs.preview_only }}
         run: |
           git config user.name clip-bot
           git config user.email clip-bot@users.noreply.github.com

@@ -26,6 +26,7 @@ TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG = f"https://api.telegram.org/bot{TG_TOKEN}"
 CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
 MAX_PER_RUN = int(os.environ.get("MAX_CLIPS_PER_RUN", "5"))
+PREVIEW_ONLY = os.environ.get("PREVIEW_ONLY") == "1"  # make clips + preview images, send nothing, change no state
 
 
 def load_state():
@@ -152,15 +153,29 @@ def ass_time(t):
 
 # 1080x1920 layout: blurred backdrop, rounded webcam card on top, caption in the gap, gameplay band below.
 # Margins keep clear of TikTok/Reels UI: top bar (~100px), sides (48px).
-CARD = (48, 100, 984, 600)     # webcam card x, y, w, h
-CAPTION_Y = 760                # caption centre, in the gap between card and gameplay
-SEAM = 820                     # gameplay band from here to the bottom
+CARD_X, CARD_Y, CARD_W = 48, 100, 984   # webcam card; its height follows the webcam's shape
+CARD_H_MIN, CARD_H_MAX = 420, 760
+
+
+def card_height(cam):
+    """Card height that shows the whole webcam box (x, y, w, h) at full card width."""
+    return int(min(CARD_H_MAX, max(CARD_H_MIN, CARD_W * cam[3] / cam[2]))) // 2 * 2
+
+
+def caption_y(card_h):
+    return CARD_Y + card_h + 60   # caption centre, in the gap between card and gameplay
+
+
+def seam(card_h):
+    return CARD_Y + card_h + 120  # gameplay band from here to the bottom
+
+
 RADIUS, BORDER = 40, 6
 ACCENT = (255, 150, 40)        # RGB: warm orange border + glow, like the reference clip
 HIGHLIGHT = "&H0000E5FF&"      # ASS colour (&HAABBGGRR): yellow for the word being spoken
 
 
-def build_ass(words, per_line=3):
+def build_ass(words, cap_y=760, per_line=3):
     """Modern captions: Anton caps, 2-3 words at a time, spoken word in yellow, quick pop on each new line."""
     out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "",
            "[V4+ Styles]",
@@ -176,18 +191,18 @@ def build_ass(words, per_line=3):
             pop = r"\fscx80\fscy80\t(0,90,\fscx100\fscy100)" if j == 0 else ""
             text = " ".join(f"{{\\c{HIGHLIGHT}}}{t}{{\\c&H00FFFFFF&}}" if k == j else t for k, t in enumerate(clean))
             out.append(f"Dialogue: 0,{ass_time(w['start'])},{ass_time(max(end, w['start'] + 0.05))},Default,,0,0,0,,"
-                       f"{{\\an5\\pos(540,{CAPTION_Y}){pop}}}{text}")
+                       f"{{\\an5\\pos(540,{cap_y}){pop}}}{text}")
     return "\n".join(out) + "\n"
 
 
-def card_assets(folder):
+def card_assets(folder, h):
     """Rounded-corner mask for the webcam card, plus a full-frame border ring + soft glow overlay."""
     import cv2
     import numpy as np
-    mask_p, frame_p = folder / "card_mask.png", folder / "card_frame.png"
+    mask_p, frame_p = folder / f"card_mask_{h}.png", folder / f"card_frame_{h}.png"
     if mask_p.exists() and frame_p.exists():
         return mask_p.name, frame_p.name
-    x, y, w, h = CARD
+    x, y, w = CARD_X, CARD_Y, CARD_W
     yy, xx = np.mgrid[0:1920, 0:1080].astype(np.float32)
     qx = np.abs(xx - (x + w / 2)) - (w / 2 - RADIUS)
     qy = np.abs(yy - (y + h / 2)) - (h / 2 - RADIUS)
@@ -204,8 +219,8 @@ def card_assets(folder):
     return mask_p.name, frame_p.name
 
 
-class NoWebcam(Exception):
-    """Clip has no visible face cam (or not the right person), so it can't be made in the split layout."""
+class NotUsable(Exception):
+    """Clip can't be made in the split layout (no matching webcam face, not gameplay...): skip it for good."""
 
 
 def frame_size(src):
@@ -232,8 +247,8 @@ def pick_face(per_frame):
 
 
 MODELS = {  # OpenCV Zoo face detector + face recogniser (Apache-2.0), downloaded once into models/
-    "det": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
-    "rec": "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+    "det": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "rec": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
 }
 
 
@@ -257,6 +272,9 @@ class FaceMatcher:
         self.det = cv2.FaceDetectorYN.create(model_file("det"), "", (320, 320), 0.8)
         self.rec = cv2.FaceRecognizerSF.create(model_file("rec"), "")
         img = cv2.imread(str(photo))
+        scale = 640 / max(img.shape[:2])  # the detector misses faces that fill a huge photo
+        if scale < 1:
+            img = cv2.resize(img, None, fx=scale, fy=scale)
         faces = self.faces(img)
         if not faces:
             raise RuntimeError(f"no face found in reference photo {photo}")
@@ -289,8 +307,71 @@ def matcher_for(campaign):
     return _matchers[photo]
 
 
-def find_cam(src, W, H, matcher=None):
-    """Locate the webcam: find the (matching) face across 8 frames, then frame it at the card's shape."""
+def border(profile, start, stop, step, min_score=0.6):
+    """Walking from the face outwards, the strongest still straight edge (the webcam frame runs the whole way);
+    on a near-tie take the nearest, so a still line further out in the gameplay isn't mistaken for it."""
+    idx = list(range(start, stop, step))
+    if not idx:
+        return None
+    top = max(profile[i] for i in idx)
+    if top < min_score:
+        return None
+    return next(i for i in idx if profile[i] >= top - 0.05)
+
+
+def webcam_rect(grays, face, W, H):
+    """The webcam overlay's box: its borders stay put while gameplay moves, so look for straight edges present
+    in nearly every frame, around the face. Falls back to a face-sized estimate on any side with no border."""
+    import cv2
+    import numpy as np
+    still = np.mean([cv2.Canny(g, 60, 160) > 0 for g in grays], axis=0) >= 0.75
+    still = cv2.dilate(still.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0  # tolerate 1px jitter
+    fx, fy, fw, fh = face
+    cols = still[max(0, fy - fh):min(H, fy + 2 * fh), :].mean(axis=0)  # vertical lines beside the face
+    rows = still[:, max(0, fx - fw // 2):min(W, fx + fw * 3 // 2)].mean(axis=1)  # horizontal lines above/below
+    reach = 6
+    left = border(cols, fx - 1, max(-1, fx - reach * fw), -1)
+    right = border(cols, fx + fw, min(W, fx + fw + reach * fw), 1)
+    top = border(rows, fy - 1, max(-1, fy - reach * fh), -1)
+    bottom = border(rows, fy + fh, min(H, fy + fh + reach * fh), 1)
+    if left is not None and right is not None and right - left > reach * fw:  # too wide to be one webcam:
+        far = "left" if fx - left > right - fx - fw else "right"            # drop the side further from the face
+        left, right = (None, right) if far == "left" else (left, None)
+    x0 = left + 3 if left is not None else (0 if fx < reach * fw else max(0, fx - int(1.4 * fw)))
+    x1 = right - 3 if right is not None else (W if W - fx - fw < reach * fw else min(W, fx + int(2.4 * fw)))
+    y0 = top + 3 if top is not None else (0 if fy < reach * fh else max(0, fy - fh))
+    y1 = bottom - 3 if bottom is not None else (H if H - fy - fh < reach * fh else min(H, fy + 3 * fh))
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def fit_card(rect, face, W, H):
+    """Trim the webcam box to a shape the card can show (only for very tall/wide boxes), keeping the face in."""
+    x, y, w, h = rect
+    ch = card_height(rect)
+    want = CARD_W / ch  # width / height the card shows
+    if w / h > want:  # too wide: trim sides around the face
+        nw = h * want
+        x = min(max(x, face[0] + face[2] / 2 - nw / 2), x + w - nw)
+        w = nw
+    elif w / h < want:  # too tall: trim top/bottom around the face
+        nh = w / want
+        y = min(max(y, face[1] + face[3] / 2 - nh / 2), y + h - nh)
+        h = nh
+    return tuple(int(v) // 2 * 2 for v in (x, y, w, h))
+
+
+def motion(grays, cam):
+    """How much the picture outside the webcam changes between frames, 0-255. Menus and lobbies sit near 0."""
+    import numpy as np
+    x, y, w, h = cam
+    keep = np.ones(grays[0].shape, bool)
+    keep[y:y + h, x:x + w] = False
+    diffs = [np.abs(a.astype(np.int16) - b.astype(np.int16))[keep].mean() for a, b in zip(grays, grays[1:])]
+    return float(np.median(diffs)) if diffs else 0.0
+
+
+def analyse(src, W, H, matcher, preview):
+    """Find the webcam box around the (matching) face and score the gameplay's motion. Saves a preview frame."""
     import cv2
     frames = WORK / "frames"
     frames.mkdir(parents=True, exist_ok=True)
@@ -299,37 +380,41 @@ def find_cam(src, W, H, matcher=None):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(src), "-vf", "fps=1", "-frames:v", "8",
                     str(frames / "f%02d.png")], check=True)
     imgs = [cv2.imread(str(f)) for f in sorted(frames.glob("*.png"))]
+    grays = [cv2.cvtColor(i, cv2.COLOR_BGR2GRAY) for i in imgs]
     if matcher:
         per_frame = [matcher.boxes(img) for img in imgs]
     else:
         det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-        per_frame = [[tuple(int(v) for v in b) for b in det.detectMultiScale(
-            cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 1.1, 6, minSize=(H // 20, H // 20))] for img in imgs]
+        per_frame = [[tuple(int(v) for v in b) for b in det.detectMultiScale(g, 1.1, 6, minSize=(H // 20, H // 20))]
+                     for g in grays]
     face = pick_face(per_frame)
-    if not face:
-        return None
-    fx, fy, fw, fh = face
-    cw = min(W, fw * 3.6)  # shortcut: fixed head-to-card ratio; set "cam" in campaigns.json if a layout crops badly
-    ch = min(H, cw * CARD[3] / CARD[2])
-    cw = ch * CARD[2] / CARD[3]
-    x = min(max(0, fx + fw / 2 - cw / 2), W - cw)
-    y = min(max(0, fy + fh * 0.6 - ch / 2), H - ch)
-    return tuple(int(v) // 2 * 2 for v in (x, y, cw, ch))
+    cam = fit_card(webcam_rect(grays, face, W, H), face, W, H) if face else None
+    score = motion(grays, cam) if cam else motion(grays, (0, 0, 0, 0))
+    view = imgs[len(imgs) // 2].copy()
+    if face:
+        cv2.rectangle(view, face[:2], (face[0] + face[2], face[1] + face[3]), (0, 255, 0), 3)
+    if cam:
+        cv2.rectangle(view, cam[:2], (cam[0] + cam[2], cam[1] + cam[3]), (40, 150, 255), 5)
+    cv2.putText(view, f"motion {score:.1f}", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 255), 4)
+    preview.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(preview), cv2.resize(view, (960, int(960 * H / W))))
+    return cam, score
 
 
 def render(src, ass, dst, cam):
     """Webcam box `cam` (x, y, w, h in source pixels) in a rounded glowing card on top, gameplay centre below."""
     folder = pathlib.Path(ass).resolve().parent
-    mask, frame = card_assets(folder)
     x, y, w, h = cam
-    cx, cy, cw, ch = CARD
-    gh = 1920 - SEAM
+    cx, cy, cw, ch = CARD_X, CARD_Y, CARD_W, card_height(cam)
+    mask, frame = card_assets(folder, ch)
+    top = seam(ch)
+    gh = 1920 - top
     graph = ("[0:v]split=3[a][b][c];"
              "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:3,eq=brightness=-0.3[bg];"
              f"[b]crop={w}:{h}:{x}:{y},scale={cw}:{ch},format=rgba[cam];[1:v]format=gray[m];"
              "[cam][m]alphamerge[card];"
              f"[c]crop=ih*1080/{gh}:ih,scale=1080:{gh}[game];"
-             f"[bg][game]overlay=0:{SEAM}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0,"
+             f"[bg][game]overlay=0:{top}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0,"
              f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]")  # relative paths: "C:\..." breaks filters
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()),
                     "-loop", "1", "-i", mask, "-loop", "1", "-i", frame, "-filter_complex", graph,
@@ -387,9 +472,12 @@ def youtube_moments(channel, campaign):
 
 # ---------- Pipeline ----------
 
+JUST_CHATTING = "509658"  # Twitch category id
+
+
 def as_moment(c):
     return {"id": c["id"], "url": c["url"], "title": c["title"], "who": c["broadcaster_name"],
-            "views": c["view_count"], "section": None}
+            "views": c["view_count"], "section": None, "game_id": c.get("game_id")}
 
 
 def twitch_moments(login, campaign, headers):
@@ -408,14 +496,24 @@ def make_and_send(m, campaign, s):
     key = hashlib.md5(m["id"].encode()).hexdigest()[:12]  # Telegram button data is max 64 bytes
     WORK.mkdir(exist_ok=True)
     src, ass, dst = WORK / f"{key}.mp4", WORK / f"{key}.ass", WORK / f"{key}_v.mp4"
+    if campaign.get("gameplay_only") and m.get("game_id") == JUST_CHATTING:
+        raise NotUsable("Just Chatting, not gameplay")
     download(m, src)
     W, H = frame_size(src)
-    cam = campaign.get("cam")  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
-    cam = tuple(int(f * d) // 2 * 2 for f, d in zip(cam, (W, H, W, H))) if cam else find_cam(src, W, H, matcher_for(campaign))
+    cam, score = analyse(src, W, H, matcher_for(campaign), WORK / "previews" / f"{key}.jpg")
+    if fixed := campaign.get("cam"):  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
+        cam = tuple(int(f * d) // 2 * 2 for f, d in zip(fixed, (W, H, W, H)))
+    print(f"{m['url']}: webcam {cam}, motion {score:.1f}")
     if not cam:
-        raise NoWebcam("no webcam face found")
-    ass.write_text(build_ass(transcribe(src)))
+        raise NotUsable("streamer's face not on a webcam")
+    if score < campaign.get("min_motion", 0):
+        raise NotUsable(f"looks like a lobby/menu (motion {score:.1f})")
+    ass.write_text(build_ass(transcribe(src), caption_y(card_height(cam))))
     render(src, ass, dst, cam)
+    if PREVIEW_ONLY:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2", "-i", str(dst), "-frames:v", "1",
+                        "-vf", "scale=540:960", str(WORK / "previews" / f"{key}_final.jpg")], check=True)
+        return
     caption = f"{m['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
                                     {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
@@ -440,12 +538,17 @@ def moments(campaign):
 
 
 def main():
+    global save_state
     s = load_state()
-    handle_approvals(s)
+    if PREVIEW_ONLY:
+        save_state = lambda s: None  # noqa: E731 - a preview run leaves state.json untouched
+    else:
+        handle_approvals(s)
     made = tries = 0
     failed = s.setdefault("failed", {})
     for campaign in json.loads((ROOT / "campaigns.json").read_text()):
         try:
+            matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
             for m in moments(campaign):
                 if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
                     break
@@ -456,9 +559,9 @@ def main():
                     make_and_send(m, campaign, s)
                     s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
-                except NoWebcam:  # won't change on retry: skip for good
+                except NotUsable as e:  # won't change on retry: skip for good
                     s["seen"].append(m["id"])
-                    print(f"Skipped {m['url']}: no webcam in shot")
+                    print(f"Skipped {m['url']}: {e}")
                 except Exception as e:  # one bad clip must not stop the run
                     failed[m["id"]] = failed.get(m["id"], 0) + 1
                     print(f"Skipped {m['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")

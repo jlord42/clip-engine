@@ -13,7 +13,9 @@
     "twitch_vods": [
       "2944714058"
     ],
-    "face": "faces/jasontheween.jpg"
+    "face": "faces/jasontheween.jpg",
+    "gameplay_only": true,
+    "min_motion": 1.5
   },
   {
     "name": "TJR",
