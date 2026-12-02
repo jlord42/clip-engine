@@ -37,7 +37,8 @@ def campaigns(page):
 def main():
     r = requests.get(READER + LIST, timeout=90)
     r.raise_for_status()
-    best = [c for c in campaigns(r.text) if c["left"] >= 300][:10]
+    page = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", r.text)  # images sit inside each campaign's link text
+    best = [c for c in campaigns(page) if c["left"] >= 300][:10]
     if not best:
         print("No campaigns parsed: the page layout may have changed")
         return
