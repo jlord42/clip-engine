@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - uses: FedericoCarboni/setup-ffmpeg@v3   # static build from GitHub; apt mirrors can hang for 10+ min
+      - uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d  # v3, pinned; apt mirrors can hang 10+ min
         timeout-minutes: 5
       - run: pip install -r requirements.txt
       - uses: actions/cache@v4
