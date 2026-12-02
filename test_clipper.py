@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ass_time, build_ass, peak_windows, render
+from clipper import ass_time, build_ass, peak_windows, render, twitch_seconds
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -32,5 +32,7 @@ w = peak_windows(hm, n=3, length=30)
 assert w[0] == (40, 70), w            # top peak (50-60s) centred in a 30s window
 assert all(abs(a - b) >= 30 for (a, _), (b, _) in zip(w, w[1:])), w  # no overlaps
 assert peak_windows([], 3, 30) == []
+
+assert twitch_seconds("3h2m1s") == 10921 and twitch_seconds("45s") == 45
 
 print("all tests passed")

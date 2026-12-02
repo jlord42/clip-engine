@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import datetime as dt
 
@@ -89,6 +90,38 @@ def top_clips(login, hours, headers):
     r.raise_for_status()
     clips = sorted(r.json()["data"], key=lambda c: -c["view_count"])
     print(f"Twitch {login}: {len(clips)} clips in the last {hours}h, top views {clips[0]['view_count'] if clips else 0}")
+    return clips
+
+
+def twitch_seconds(duration):
+    """Twitch durations look like '3h2m1s'."""
+    return sum(int(n) * {"h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)([hms])", duration))
+
+
+def vod_clips(vod_id, headers):
+    """Clips viewers made from one past stream (a VOD link like twitch.tv/videos/123), most viewed first."""
+    r = requests.get("https://api.twitch.tv/helix/videos", params={"id": vod_id}, headers=headers, timeout=30)
+    r.raise_for_status()
+    if not r.json()["data"]:
+        print(f"Twitch VOD not found (deleted or expired?): {vod_id}")
+        return []
+    v = r.json()["data"][0]
+    start = dt.datetime.fromisoformat(v["created_at"].replace("Z", "+00:00"))
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    params = {"broadcaster_id": v["user_id"], "first": 100, "started_at": start.strftime(fmt),
+              "ended_at": dt.datetime.now(dt.timezone.utc).strftime(fmt)}  # people clip VODs after the stream too
+    clips = []
+    for _ in range(10):  # up to 1,000 clips, highest views first
+        r = requests.get("https://api.twitch.tv/helix/clips", params=params, headers=headers, timeout=30)
+        r.raise_for_status()
+        page = r.json()
+        clips += [c for c in page["data"] if c.get("video_id") == vod_id]
+        params["after"] = page.get("pagination", {}).get("cursor")
+        if not params["after"]:
+            break
+    clips.sort(key=lambda c: -c["view_count"])
+    print(f"Twitch VOD {vod_id} ({twitch_seconds(v['duration']) // 60} min): {len(clips)} clips, "
+          f"top views {clips[0]['view_count'] if clips else 0}")
     return clips
 
 
@@ -186,10 +219,13 @@ def youtube_moments(channel, campaign):
 
 # ---------- Pipeline ----------
 
+def as_moment(c):
+    return {"id": c["id"], "url": c["url"], "title": c["title"], "who": c["broadcaster_name"],
+            "views": c["view_count"], "section": None}
+
+
 def twitch_moments(login, campaign, headers):
-    for c in top_clips(login, campaign.get("hours", 48), headers):
-        yield {"id": c["id"], "url": c["url"], "title": c["title"], "who": c["broadcaster_name"],
-               "views": c["view_count"], "section": None}
+    yield from map(as_moment, top_clips(login, campaign.get("hours", 48), headers))
 
 
 def download(m, dst):
@@ -220,9 +256,11 @@ def make_and_send(m, campaign, s):
 
 
 def moments(campaign):
-    if campaign.get("twitch"):
+    if campaign.get("twitch") or campaign.get("twitch_vods"):
         headers = twitch_headers()
-        for login in campaign["twitch"]:
+        for vod in campaign.get("twitch_vods", []):
+            yield from map(as_moment, vod_clips(str(vod), headers))
+        for login in campaign.get("twitch", []):
             yield from twitch_moments(login, campaign, headers)
     for channel in campaign.get("youtube", []):
         yield from youtube_moments(channel, campaign)

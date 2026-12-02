@@ -1,15 +1,28 @@
 [
   {
     "name": "JasonTheWeen",
-    "twitch": ["jasontheween"],
-    "tags": ["JasonTheWeen", "#JasonTheWeen"],
+    "twitch": [
+      "jasontheween"
+    ],
+    "tags": [
+      "JasonTheWeen",
+      "#JasonTheWeen"
+    ],
     "hours": 168,
-    "min_views": 500
+    "min_views": 100,
+    "twitch_vods": [
+      "2944714058"
+    ]
   },
   {
     "name": "TJR",
-    "youtube": ["https://www.youtube.com/@TJRTrades", "https://www.youtube.com/@TRichesTrades"],
-    "tags": ["#TJR"],
+    "youtube": [
+      "https://www.youtube.com/@TJRTrades",
+      "https://www.youtube.com/@TRichesTrades"
+    ],
+    "tags": [
+      "#TJR"
+    ],
     "hours": 168,
     "per_video": 3,
     "clip_seconds": 45,
