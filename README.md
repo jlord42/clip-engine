@@ -30,6 +30,22 @@ Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit
    - `min_views`: skip clips with fewer views
 6. **First run**: go to **Actions → clip → Run workflow**. Clips arrive in Telegram within about 10 minutes.
 
+## Sources a campaign can use (campaigns.json)
+- `twitch`: usernames. Their most-viewed clips, checked every hour (this also covers live streams: viewers clip them as they happen).
+- `twitch_vods`: past-stream IDs (from `twitch.tv/videos/<ID>`). Cut from the clips viewers made of that stream.
+- `youtube`: channel links. Their newest videos' "most replayed" moments (PC runs only: YouTube blocks GitHub).
+- `videos`: any video link yt-dlp can read (a YouTube video, a Kick VOD...), or a file pattern like `inbox/*.mp4`
+  for files you drop into the `inbox` folder on your PC. Uses "most replayed" when YouTube has it, else the loudest moments.
+
+## Campaign rules (campaigns.json)
+- `tags`: added to every caption. `face`: photo in `faces/` so only that streamer's webcam is framed.
+- `gameplay_only` (skip Twitch Just Chatting), `min_motion` (skip lobbies/menus; real gameplay scores 20-65).
+- `platforms` and `rules`: sent with every clip and again when you approve it, as your posting checklist.
+
+## Campaign finder
+Every morning (`scout.yml`) Telegram gets the 10 best open clipping campaigns on Content Rewards,
+ranked by money left in the budget per clipper already in it. Pick one and ask Claude to set it up.
+
 ## Settings
 - Fewer or more clips per run: add `MAX_CLIPS_PER_RUN: "3"` under `env:` in the workflow (default 5).
 - How often it runs: the `cron` line in `.github/workflows/clip.yml`.

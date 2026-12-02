@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
+from clipper import ROOT, checklist, download, loudness_heatmap, video_moments, ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -42,5 +42,39 @@ cam = (100, 50, 80, 80)
 frames = [[cam, (900, 600, 60, 60)], [(102, 51, 80, 80)], [(99, 49, 82, 82)], [], [(101, 50, 80, 80)]]
 assert all(abs(a - b) <= 2 for a, b in zip(pick_face(frames), cam)), pick_face(frames)
 assert pick_face([[cam], [], []]) is None
+
+# Local file: the loud burst at 60-65s is picked, and the section is cut out of the file.
+inbox = ROOT / "inbox"
+inbox.mkdir(exist_ok=True)
+vid = inbox / "_test_loud.mp4"
+try:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:duration=90",
+                    "-f", "lavfi", "-i", "sine=f=300:duration=90", "-af", "volume='if(between(t,60,65),1,0.02)':eval=frame",
+                    "-shortest", str(vid)], check=True)
+    heat = loudness_heatmap(vid)
+    assert 88 <= len(heat) <= 91, len(heat)
+    ms = list(video_moments("inbox/_test_loud.mp4", {"per_video": 1, "clip_seconds": 30}))
+    a, b = ms[0]["section"]
+    assert a <= 60 and b >= 65, ms[0]["section"]  # the burst is inside the clip
+    with tempfile.TemporaryDirectory() as d:
+        out = pathlib.Path(d) / "cut.mp4"
+        download(ms[0], out)
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
+                                   capture_output=True, text=True).stdout)
+        assert 28 <= dur <= 32, dur
+finally:
+    vid.unlink(missing_ok=True)
+
+assert checklist({"platforms": ["TikTok", "X"], "rules": ["Caption mentions JasonTheWeen"]}) == \
+    "Post on: TikTok, X\n• Caption mentions JasonTheWeen"
+assert checklist({}) == ""
+
+import scout  # noqa: E402
+page = ("[ Reach·2w JasonTheWeen Pool $2.7K/$12.4K54$2/1K](https://contentrewards.com/c/campaigns/a1)"
+        "[ Reach·2w JasonTheWeen Pool $2.7K/$12.4K54$2/1K](https://contentrewards.com/c/campaigns/a1)"
+        "[ Rivet·1mo Rivet Live $60/$1K3$3/1K](https://contentrewards.com/c/campaigns/b2)")
+cs = scout.campaigns(page)
+assert [c["url"][-2:] for c in cs] == ["b2", "a1"], cs  # deduped; $940 for 4 beats $9.7K for 55
+assert cs[1]["left"] == 9700 and cs[1]["clippers"] == 54 and cs[1]["rate"] == "$2"
 
 print("all tests passed")

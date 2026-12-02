@@ -15,7 +15,20 @@
     ],
     "face": "faces/jasontheween.jpg",
     "gameplay_only": true,
-    "min_motion": 15
+    "min_motion": 15,
+    "platforms": [
+      "TikTok",
+      "Instagram Reels",
+      "YouTube Shorts",
+      "X"
+    ],
+    "rules": [
+      "Submit the link on Whop within 30 minutes of posting",
+      "Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche",
+      "Never negative about Jason, no hate farming, no logos, no botting or reposts",
+      "Pool campaign: approved views across all your clips must reach 700,000"
+    ],
+    "videos": []
   },
   {
     "name": "TJR",

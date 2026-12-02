@@ -63,7 +63,8 @@ def handle_approvals(s):
             s["done"][key] = {**item, "status": "approved" if approved else "rejected"}
             if approved:
                 tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
-                                        "text": f"✅ Ready to post. Caption to copy:\n\n{item['caption']}"})
+                                        "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
+                                                f"Caption to copy:\n\n{item['caption']}"})
         save_state(s)  # after each press, so a crash never replays it
 
 
@@ -470,6 +471,47 @@ def youtube_moments(channel, campaign):
                        "who": v.get("channel", ""), "views": v.get("view_count") or 0, "section": (a, b)}
 
 
+def loudness_heatmap(path):
+    """Per-second loudness (5 s smoothed) in the same shape as YouTube's 'most replayed' graph, for videos with
+    no viewer data: shouting, laughing and hype are the usual best moments."""
+    out = subprocess.run(["ffmpeg", "-nostats", "-loglevel", "error", "-i", str(path), "-vn", "-af",
+                          "aresample=8000,asetnsamples=8000,astats=metadata=1:reset=1,"
+                          "ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-", "-f", "null", "-"],
+                         capture_output=True, text=True).stdout
+    levels = [max(-90.0, float(v)) if v[-3:] != "inf" else -90.0 for v in re.findall(r"RMS_level=(\S+)", out)]
+    smooth = [sum(levels[max(0, i - 2):i + 3]) / len(levels[max(0, i - 2):i + 3]) for i in range(len(levels))]
+    return [{"start_time": i, "end_time": i + 1, "value": v} for i, v in enumerate(smooth)]
+
+
+def video_moments(entry, campaign):
+    """One "videos" entry: a local file or pattern (e.g. "inbox/*.mp4", for PC runs) or any link yt-dlp reads
+    (YouTube video, Kick VOD...). Uses YouTube's most-replayed graph when there is one, else loudness."""
+    n, length = campaign.get("per_video", 3), campaign.get("clip_seconds", 45)
+    if not entry.startswith("http"):
+        for f in sorted(ROOT.glob(entry)):
+            for a, b in peak_windows(loudness_heatmap(f), n, length):
+                yield {"id": f"file:{f.name}@{a}", "url": str(f), "title": f.stem, "who": f.stem,
+                       "views": None, "section": (a, b)}
+        return
+    v = ytdlp_json(entry)
+    heat = v.get("heatmap")
+    if not heat:
+        WORK.mkdir(exist_ok=True)
+        audio = WORK / f"audio_{hashlib.md5(entry.encode()).hexdigest()[:10]}.m4a"
+        if not audio.exists():
+            run(["yt-dlp", "-q", "--no-warnings", "-f", "ba/b", "-o", str(audio), entry])
+        heat = loudness_heatmap(audio)
+    for a, b in peak_windows(heat, n, length):
+        yield {"id": f"url:{v.get('id', entry)}@{a}", "url": v.get("webpage_url", entry), "title": v.get("title", ""),
+               "who": v.get("uploader") or v.get("channel") or "", "views": v.get("view_count"), "section": (a, b)}
+
+
+def checklist(campaign):
+    """What to do with an approved clip: where to post and the campaign's rules."""
+    lines = ["Post on: " + ", ".join(campaign["platforms"])] if campaign.get("platforms") else []
+    return "\n".join(lines + [f"• {r}" for r in campaign.get("rules", [])])
+
+
 # ---------- Pipeline ----------
 
 JUST_CHATTING = "509658"  # Twitch category id
@@ -485,6 +527,10 @@ def twitch_moments(login, campaign, headers):
 
 
 def download(m, dst):
+    if not m["url"].startswith("http"):  # local file: cut the section straight out
+        a, b = m["section"]
+        run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-i", m["url"], "-t", str(b - a), "-c", "copy", str(dst)])
+        return
     cmd = ["yt-dlp", "-q", "--no-warnings", "-f", "bv*[height<=1080]+ba/b", "--merge-output-format", "mp4", "-o", str(dst)]
     if m["section"]:
         a, b = m["section"]
@@ -518,12 +564,15 @@ def make_and_send(m, campaign, s):
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
                                     {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
     at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
-    info = f"[{campaign['name']}] {m['who']} · {m['views']} views{at}\n{m['url']}\n\n{caption}"
+    views = f" · {m['views']} views" if m["views"] is not None else ""
+    post = f"\n\n{checklist(campaign)}" if checklist(campaign) else ""
+    info = f"[{campaign['name']}] {m['who']}{views}{at}\n{m['url']}\n\n{caption}{post}"
     with open(dst, "rb") as f:
         tg("sendVideo", files={"video": f}, data={
             "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
             "reply_markup": json.dumps(buttons)})
-    s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption}
+    s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption,
+                         "checklist": checklist(campaign)}
 
 
 def moments(campaign):
@@ -535,6 +584,8 @@ def moments(campaign):
             yield from twitch_moments(login, campaign, headers)
     for channel in campaign.get("youtube", []):
         yield from youtube_moments(channel, campaign)
+    for entry in campaign.get("videos", []):
+        yield from video_moments(entry, campaign)
 
 
 def main():
@@ -552,7 +603,7 @@ def main():
             for m in moments(campaign):
                 if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
                     break
-                if m["id"] in s["seen"] or failed.get(m["id"], 0) >= 2 or m["views"] < campaign.get("min_views", 50):
+                if m["id"] in s["seen"] or failed.get(m["id"], 0) >= 2 or (m["views"] is not None and m["views"] < campaign.get("min_views", 50)):
                     continue
                 tries += 1
                 try:
