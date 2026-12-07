@@ -1,26 +1,22 @@
 # Session handover
 
-## 2026-12-07: pipeline reliability pass
+## 2026-12-07: output and quality investigation
 
-**Completed**
-- BUGS #1 fixed: `clip_pages()` follows Twitch's cursor for `top_clips` and `vod_clips` (913 clips/week found, was 20).
-- Telegram: per-run activity log line; reply on buttons of clips cleared by a redo; `answerCallbackQuery`.
-- Approval investigation: `tg_offset` unchanged since 2 Dec and the new log shows 0 presses → the 7 waiting clips
-  were never pressed. No code fault found; unit-tested path (approve → checklist reply) unchanged.
-- Security: guard covers `.env.*`/keys/credentials for Read/Write/Edit/Bash; `permissions.deny`; exact-command allowlist;
-  `.gitignore` extended. Full-history scan: no secrets; owner's personal email on commit 17eb38c (BUGS #7).
+**Measured (run logs, preview renders)**
+- Funnel (run 47918820921): 974 unique clips listed (910 week + 176 VOD − 112 duplicates); 930 below 100 views
+  (893 below 50); 43 already done; 1 Just Chatting. → Supply of popular clips is the limit, not the filters.
+- History (83 runs since 2 Dec): 35 clips sent; skips: Just Chatting 45, lobby 8, no webcam 5; old bugs 52.
+- Motion: gameplay 21.6-64.7, lobbies 1.8-13.9 → `min_motion: 15` separates them correctly.
+- Speed: ~35 s per clip (15 clips in 8.7 min); idle run 27 s. Public repo → Actions minutes free.
+- 6 of 7 pending clips re-rendered (run 47919410691): 11-60 s, loudness -11.7…-19.1 LUFS, first caption within 0-1.6 s,
+  speech covers 40-93%. Issues: BUGS #2, #3, #9, #10, #11.
+- Strongest pending clip: 65d3dea27e52 (1,519 views, opens on its strongest line, clean card); runner-up 307bebd6a15e
+  (3,512 views, weak opening, double captions). Not approved/rejected (owner's call).
 
-**Files changed:** clipper.py, test_clipper.py, .claude/hooks/guard.py, .claude/settings.json, .gitignore, docs (SECURITY,
-TECHNICAL_ARCHITECTURE, API_INTEGRATIONS), tasks (BUGS, CHANGELOG, CURRENT_TASK), PROJECT_CONTROL_CENTRE.md.
+**Changed:** funnel logging, `clip_ids` preview input, preview keeps mp4/ass/json, ffmpeg fallback. Tests pass.
 
-**Tests performed**
-- `python test_clipper.py`: all passed (new: pagination over 3 fake pages + page cap + VOD filter; stale-button reply).
-- Guard: 29 cases, 28 pass; brace-expansion obfuscation (`.e{n,}v`) not caught (documented limit).
-- Preview run 47916934427: 898 clips listed, 1 rendered (split, webcam found, motion 21.6), nothing sent.
-- Normal run 47917441535: "Sent 1 new clip(s)", Telegram send succeeded, state.json pending 6 → 7.
-- NOT tested: a real button press end-to-end (needs the owner); clip visually inspected by a human.
+**Not measured:** views, approvals or earnings of posted clips (nothing posted yet); owner time per clip.
 
-**Outstanding:** owner steps in CURRENT_TASK.md; BUGS #2-#8; owner decision on BUGS #7.
-
-**Exact next action:** after the owner presses ✅ on one clip, read the next clip.yml run log for
-`Telegram: … 1 approved` and confirm the checklist reply arrived; then record the approval flow as verified.
+**Exact next action:** BACKLOG #1: in clipper.py `transcribe`, catch the faster-whisper IndexError and retry with
+`vad_filter=False`; add `loudnorm=I=-14:TP=-1.5:LRA=11` to both renders; preview with clip_ids
+ComfortablePiercingWaffleHumbleLife-p_AXLw__3q4m6s5V and WealthySmokyBeanMrDestructoid-ajZjOv4LU9RGCRKz.

@@ -3,6 +3,9 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-07
+- Each run logs a filter funnel (listed, duplicate, already done, below min_views, skip reasons, view buckets, categories).
+- Preview runs can re-render chosen Twitch clip ids (`clip_ids` input) and keep the video, captions and metadata.
+- Workflow falls back to apt ffmpeg when setup-ffmpeg's download source fails (it failed once on 2026-12-07).
 - Fixed BUGS #1: Twitch clips are fetched page by page (913 found in a week instead of 20); runs send clips again.
 - Each run logs Telegram activity (messages, presses, approvals, clips awaiting approval).
 - Buttons on clips replaced by a redo now get a reply; button spinners stop.

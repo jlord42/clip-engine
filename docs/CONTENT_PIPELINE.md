@@ -18,5 +18,7 @@
 
 Limits per run: `MAX_CLIPS_PER_RUN` (15 in clip.yml) sent, 3× that attempts.
 
-**Preview run** (`preview_only` input): steps 1-8 only; images pushed to the `previews` branch; state untouched.
+**Preview run** (`preview_only` input): steps 1-8 only; images, mp4, .ass and metadata JSON pushed to the
+`previews` branch; state untouched. `clip_ids` input (space-separated Twitch clip ids) re-renders those clips instead.
+**Funnel:** every run prints `Funnel <campaign>: N listed | …` with each drop reason, view buckets and categories.
 Use it before changing any visual or filter setting.
