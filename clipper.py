@@ -66,16 +66,23 @@ def handle_telegram(s, campaigns):
     Only your own chat counts."""
     updates = tg("getUpdates", data={"offset": s["tg_offset"], "timeout": 0,
                                      "allowed_updates": json.dumps(["callback_query", "message"])})
+    counts = {"messages": 0, "presses": 0, "approved": 0, "rejected": 0, "stale": 0}
     for u in updates:
         s["tg_offset"] = u["update_id"] + 1
         msg = u.get("message")
         if msg and str(msg["chat"]["id"]) == CHAT:
+            counts["messages"] += 1
             text = msg.get("text", "")
             layout = next((w for w in ("full", "split") if re.search(rf"\b{w}\b", LINK.sub("", text), re.I)), None)
             for url in LINK.findall(text):
                 ask_campaign(s, url, layout, campaigns, msg["message_id"])
         q = u.get("callback_query")
         if q and str(q["message"]["chat"]["id"]) == CHAT:
+            counts["presses"] += 1
+            try:
+                tg("answerCallbackQuery", data={"callback_query_id": q["id"]})  # stops the spinner
+            except Exception:
+                pass  # Telegram refuses queries older than a few minutes; harmless
             kind, _, rest = q["data"].partition(":")
             if kind == "c":  # campaign picked for a pasted link
                 lk, _, i = rest.partition(":")
@@ -87,12 +94,18 @@ def handle_telegram(s, campaigns):
                                             "text": f"📥 Queued for {name}. Clips come on the next run (within the hour)."})
             elif item := s["pending"].pop(rest, None):  # approve / reject a clip
                 approved = kind == "ok"
+                counts["approved" if approved else "rejected"] += 1
                 s["done"][rest] = {**item, "status": "approved" if approved else "rejected"}
                 if approved:
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
                                             "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
                                                     f"Caption to copy:\n\n{item['caption']}"})
+            elif kind in ("ok", "no") and rest not in s["done"]:
+                counts["stale"] += 1
+                tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                        "text": "⚠️ That clip was replaced in a redo. Use the newer clips' buttons."})
         save_state(s)  # after each update, so a crash never replays it
+    print("Telegram: " + ", ".join(f"{v} {k}" for k, v in counts.items()) + f"; {len(s['pending'])} clips awaiting approval")
 
 
 # ---------- Twitch ----------
@@ -107,17 +120,32 @@ def twitch_headers():
             "Authorization": f"Bearer {r.json()['access_token']}"}
 
 
+TS = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def clip_pages(params, headers, pages=10, keep=lambda c: True):
+    """All clips matching `params` from Twitch's /clips, following the page cursor (100 per page, up to `pages`)."""
+    params, clips = {**params, "first": 100}, []
+    for _ in range(pages):
+        r = requests.get("https://api.twitch.tv/helix/clips", params=params, headers=headers, timeout=30)
+        r.raise_for_status()
+        page = r.json()
+        clips += [c for c in page["data"] if keep(c)]
+        params["after"] = page.get("pagination", {}).get("cursor")
+        if not params["after"]:
+            break
+    return sorted(clips, key=lambda c: -c["view_count"])
+
+
 def top_clips(login, hours, headers):
     users = requests.get("https://api.twitch.tv/helix/users", params={"login": login},
                          headers=headers, timeout=30).json().get("data", [])
     if not users:
         print(f"Twitch user not found: {login}")
         return []
-    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    r = requests.get("https://api.twitch.tv/helix/clips", headers=headers, timeout=30,
-                     params={"broadcaster_id": users[0]["id"], "started_at": since, "first": 20})
-    r.raise_for_status()
-    clips = sorted(r.json()["data"], key=lambda c: -c["view_count"])
+    now = dt.datetime.now(dt.timezone.utc)
+    clips = clip_pages({"broadcaster_id": users[0]["id"], "started_at": (now - dt.timedelta(hours=hours)).strftime(TS),
+                        "ended_at": now.strftime(TS)}, headers)
     print(f"Twitch {login}: {len(clips)} clips in the last {hours}h, top views {clips[0]['view_count'] if clips else 0}")
     return clips
 
@@ -136,19 +164,9 @@ def vod_clips(vod_id, headers):
         return []
     v = r.json()["data"][0]
     start = dt.datetime.fromisoformat(v["created_at"].replace("Z", "+00:00"))
-    fmt = "%Y-%m-%dT%H:%M:%SZ"
-    params = {"broadcaster_id": v["user_id"], "first": 100, "started_at": start.strftime(fmt),
-              "ended_at": dt.datetime.now(dt.timezone.utc).strftime(fmt)}  # people clip VODs after the stream too
-    clips = []
-    for _ in range(10):  # up to 1,000 clips, highest views first
-        r = requests.get("https://api.twitch.tv/helix/clips", params=params, headers=headers, timeout=30)
-        r.raise_for_status()
-        page = r.json()
-        clips += [c for c in page["data"] if c.get("video_id") == vod_id]
-        params["after"] = page.get("pagination", {}).get("cursor")
-        if not params["after"]:
-            break
-    clips.sort(key=lambda c: -c["view_count"])
+    clips = clip_pages({"broadcaster_id": v["user_id"], "started_at": start.strftime(TS),  # people clip VODs
+                        "ended_at": dt.datetime.now(dt.timezone.utc).strftime(TS)},  # after the stream too
+                       headers, keep=lambda c: c.get("video_id") == vod_id)
     print(f"Twitch VOD {vod_id} ({twitch_seconds(v['duration']) // 60} min): {len(clips)} clips, "
           f"top views {clips[0]['view_count'] if clips else 0}")
     return clips

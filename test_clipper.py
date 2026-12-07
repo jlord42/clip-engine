@@ -109,4 +109,39 @@ link = {"url": "https://youtu.be/abc", "campaign": "JasonTheWeen", "added": 1e12
 assert list(clipper.moments({"name": "JasonTheWeen"}, [link])) == [] and link["added"] == 0
 assert "Couldn't clip" in sent[-1][1]["text"]
 
+# Twitch: follows the page cursor (BUGS #1: only the first 20 clips were ever seen) and sorts by views.
+class FakeResp:
+    def __init__(self, data): self.data = data
+    def raise_for_status(self): pass
+    def json(self): return self.data
+calls = []
+def fake_get(url, params=None, **kw):
+    calls.append(dict(params or {}))
+    if url.endswith("/users"):
+        return FakeResp({"data": [{"id": "99"}]})
+    page = {None: (["a", "b"], "c1"), "c1": (["c", "d"], "c2"), "c2": (["e"], None)}[params.get("after")]
+    clips = [{"id": i, "view_count": ord(i), "video_id": "v1" if i in "ace" else "v2"} for i in page[0]]
+    return FakeResp({"data": clips, "pagination": {"cursor": page[1]} if page[1] else {}})
+real_get = clipper.requests.get
+clipper.requests.get = fake_get
+try:
+    got = clipper.top_clips("jason", 24, {})
+    assert [c["id"] for c in got] == ["e", "d", "c", "b", "a"], got  # all 3 pages, most viewed first
+    assert all(c.get("first") == 100 for c in calls[1:]) and "ended_at" in calls[1], calls
+    assert [c["id"] for c in clipper.clip_pages({}, {}, keep=lambda c: c["video_id"] == "v1")] == ["e", "c", "a"]
+    assert len(clipper.clip_pages({}, {}, pages=1)) == 2  # page cap respected
+finally:
+    clipper.requests.get = real_get
+
+# A button on a clip that was cleared in a redo gets a reply instead of silence; a repeat press of a done clip doesn't.
+sent.clear()
+st = {"tg_offset": 0, "pending": {}, "done": {"d1": {"status": "approved"}}}
+updates = [{"update_id": 1, "callback_query": {"id": "q", "data": "ok:gone", "message": {"chat": {"id": 42}, "message_id": 3}}},
+           {"update_id": 2, "callback_query": {"id": "q", "data": "ok:d1", "message": {"chat": {"id": 42}, "message_id": 4}}}]
+clipper.tg = lambda method, **kw: sent.append((method, kw.get("data", {}))) or (updates if method == "getUpdates" else {})
+clipper.handle_telegram(st, camps)
+texts = [d.get("text", "") for m, d in sent if m == "sendMessage"]
+assert len(texts) == 1 and "replaced in a redo" in texts[0], texts
+assert sum(m == "answerCallbackQuery" for m, _ in sent) == 2
+
 print("all tests passed")
