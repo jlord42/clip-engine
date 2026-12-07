@@ -1,12 +1,15 @@
 # Project Control Centre
 
-**Objective:** side income from paid clipping campaigns: the system finds and edits viral clips; the owner approves,
-posts and submits them for payment. Details: `docs/PROJECT_OVERVIEW.md`.
+**Objective:** ClippingCartelHQ: a multi-campaign, multi-creator clipping business. The system finds and edits
+viral clips for each joined campaign; the owner approves, posts and submits them for payment.
+Details: `docs/PROJECT_OVERVIEW.md`.
 
-## Status (2026-12-07, verified)
-- Pipeline working: BUGS #1 fixed (913 Twitch clips found vs 20); normal run 47917441535 sent a new clip to Telegram.
-- clip.yml hourly ✅, scout.yml daily ✅. 7 clips await approval; 0 Telegram button presses received since 2 Dec.
-- Live campaign: JasonTheWeen ($9,000 pool, Twitch). Owner's social accounts: TikTok only so far. No earnings yet.
+## Status (2026-12-07, verified unless marked)
+- Engine: caption crash, loudness, webcam HUD and stream-title captions fixed; preview of 4 problem clips passed.
+- Pipeline: clip.yml hourly ✅, scout.yml daily ✅, Twitch ✅, Telegram ✅. 7 clips await approval (none pressed yet).
+- Accounts: TikTok, Instagram, YouTube, X created and connected to Whop (owner-reported). Buffer not connected;
+  no automated publishing; no Content Rewards submission yet.
+- Campaigns: 1 joined (JasonTheWeen, $9,000 pool, 700k approved views needed, gameplay only). No earnings yet.
 
 ## Modules
 | Module | State |
@@ -17,14 +20,14 @@ posts and submits them for payment. Details: `docs/PROJECT_OVERVIEW.md`.
 | Video processing (split / full) | ✅ |
 | Captions | ✅ · hooks ❌ |
 | QA filters + approval | ✅ |
-| Publishing | manual (Buffer) by choice |
-| Analytics / revenue tracking | ❌ |
+| Publishing | manual (owner posts); Buffer not connected; APIs need audits |
+| Analytics / revenue tracking | ❌ (next: published-link capture) |
 | Orchestration | ✅ |
 Map to code: `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## Priority
-**Milestone: first approved, published, payment-eligible clip** (`tasks/CURRENT_TASK.md`). Owner-side steps first;
-no new features until it's done. Then: add Tom Segura / Jo Koy once joined; scout fit filter.
+1. **First paid clip** (`tasks/CURRENT_TASK.md`). 2. Published-link capture. 3. Second campaign by config only.
+Full roadmap: `tasks/BACKLOG.md`. Connection table: `docs/API_INTEGRATIONS.md`.
 
 ## Integrations & infrastructure
 Telegram bot @ClippingEngineerBot · Twitch Helix · Content Rewards (public list via r.jina.ai) · yt-dlp ·

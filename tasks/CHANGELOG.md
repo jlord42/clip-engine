@@ -3,6 +3,13 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-07
+- BUGS #3 fixed: caption crash retries without VAD, then sends without captions (clip ComfortablePiercingWaffle renders).
+- BUGS #10 fixed: every clip normalised to -14 LUFS (measured -13.4…-15.5, was -11.7…-19.1).
+- BUGS #2 mostly fixed: webcam borders chosen to make a 16:9/4:3 box; no more game HUD in the card (see #12).
+- BUGS #9 fixed: stream-style titles replaced by the best clean spoken line, else the campaign's fallback caption.
+- Split render no longer hangs on clips without audio.
+- Multi-campaign basics: `active`, `max_per_run`, `language`, `fallback_caption`, campaign facts, config check.
+- Owner milestone: ClippingCartelHQ accounts on TikTok, Instagram, YouTube, X created and connected to Whop.
 - Each run logs a filter funnel (listed, duplicate, already done, below min_views, skip reasons, view buckets, categories).
 - Preview runs can re-render chosen Twitch clip ids (`clip_ids` input) and keep the video, captions and metadata.
 - Workflow falls back to apt ffmpeg when setup-ffmpeg's download source fails (it failed once on 2026-12-07).

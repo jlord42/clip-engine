@@ -2,6 +2,11 @@
 
 Newest first. Format: date · decision · why.
 
+- 2026-12-07 · ClippingCartelHQ is multi-campaign, multi-creator; Jason is the first campaign only · owner's vision.
+- 2026-12-07 · Jason stays gameplay-only; Just Chatting not enabled · owner, while stabilising.
+- 2026-12-07 · Fixes go in the shared engine (captions, loudness, webcam shape) not Jason-specific code · reuse.
+- 2026-12-07 · Post captions use spoken lines without AI; swearing skipped · no API cost; AI hooks need owner's OK.
+
 - 2026-12-07 · Project infrastructure under `docs/`, `tasks/`, `.claude/` · long single conversation was costly.
 - 2026-12-07 · Buffer free plan, not Postiz Cloud ($29/mo) · not earning yet; revisit when > $29/mo.
 - 2026-12-07 · Skip AutoClip and the yt-dlp fork · AutoClip needs a PC + paid LLM keys; the fork equals upstream.

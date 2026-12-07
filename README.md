@@ -40,6 +40,10 @@ Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit
   for files you drop into the `inbox` folder on your PC. Uses "most replayed" when YouTube has it, else the loudest moments.
 
 ## Campaign rules (campaigns.json)
+- `active: false` pauses a campaign; `max_per_run` caps its clips per run so other campaigns get a turn.
+- `language` (caption language, default `en`); `fallback_caption` when no clean spoken line exists for the post caption.
+- Campaign facts for comparing campaigns (`id`, `url`, `creator`, `payment`, `deadline`, …): docs/DATABASE_SCHEMA.md.
+- Each run log starts with `Config warning:` lines if a setting is misspelled or a campaign has no sources.
 - `layout`: `split` (webcam card over gameplay), `full` (full-screen vertical, for vlogs/IRL/talking),
   or `auto` (split when there's a webcam over moving gameplay, else full). Paste a link with the word
   `full` or `split` in the message to override it for that video.

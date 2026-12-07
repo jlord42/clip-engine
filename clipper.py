@@ -691,7 +691,7 @@ def make_and_send(m, campaign, s):
         render_full(src, ass, dst, x, cw)
     headline = m["title"]
     if looks_like_stream_title(headline):
-        headline = (words and hook_line(words)) or campaign.get("fallback_caption", f"{m['who']} moment 😂")
+        headline = (words and hook_line(words)) or campaign.get("fallback_caption", f"{campaign.get('creator') or m['who']} moment 😂")
     caption = f"{headline}\n\n{' '.join(campaign.get('tags', []))}".strip()
     if PREVIEW_ONLY:
         prev = WORK / "previews"

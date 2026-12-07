@@ -1,15 +1,18 @@
-# Backlog
+# Backlog (roadmap)
 
-Ordered by the 2026-12-07 output investigation (tasks/SESSION_HANDOVER.md has the numbers).
+Ordered. Module names: docs/TECHNICAL_ARCHITECTURE.md.
 
-1. **Clip quality fixes** (video processing): BUGS #3 whisper crash fallback, #10 loudness normalisation, #2 webcam
-   card overshoot. Verify with a `clip_ids` preview of the pending clips.
-2. **Better post captions** (captions): BUGS #9: replace stream-style titles with the transcript's opening line. No LLM.
-3. **More qualifying clips** (sources): needs owner decisions -
-   a) Just Chatting clips with the `full` template (45 popular clips were skipped for being Just Chatting vs 35 sent);
-   b) join a second campaign (Tom Segura / Jo Koy: footage via files after joining);
-   c) only with evidence: `min_views` 100 → 50 adds ~37 clips/week, unproven quality.
-4. **Scout fit filter** (discovery): drop non-English, repost-only and app-advert campaigns.
-5. **Performance tracking** (analytics): owner logs post links + views; needed before any earnings estimate.
-6. **Auto-posting via Postiz** (publishing): only when earnings exceed $29/month; owner's OK.
-7. **Home PC runner** (orchestration): when the owner has a personal computer; unlocks YouTube.
+1. **First paid clip (owner + verify):** owner approves one clip, posts it, submits on Whop; Claude confirms the
+   approval in the run log. Nothing else proves the business works.
+2. **Published-link capture** (distribution/analytics): reply to a clip in Telegram with the TikTok/IG/YT/X post
+   links → stored per clip and platform in state. Foundation for views/earnings tracking. Free.
+3. **Second campaign by config only** (sources): owner joins one (Content Rewards list / scout); Claude adds a
+   campaigns.json entry with `layout: full`, `face` if needed, payment facts. Proves the multi-campaign path.
+4. **Campaign comparison** (discovery): scout drops non-English / repost-only / app-advert campaigns and reports
+   rate, money left per clipper, platforms; joined campaigns listed with payment facts and deadlines.
+5. **YouTube discovery via RSS** (sources): new uploads of listed channels → Telegram "new video" note with a
+   one-tap "clip from files/PC" reminder. Processing still needs campaign files or a home machine.
+6. **Views + earnings ledger** (analytics): owner-entered approved views / payouts per campaign (actuals only),
+   weekly summary in Telegram. Dashboard only after real data exists.
+7. **Publishing automation** (distribution): only after earnings justify it (Postiz $29/month or audited APIs).
+8. **Home machine runner** (orchestration): unlocks YouTube downloads; hardware is an owner decision.
