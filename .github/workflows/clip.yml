@@ -40,7 +40,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d  # v3, pinned; apt mirrors can hang 10+ min
+        id: ffmpeg
         timeout-minutes: 5
+        continue-on-error: true   # its download source fails now and then ("Failed to read version from readme")
+      - name: Fallback ffmpeg from apt
+        if: steps.ffmpeg.outcome != 'success'
+        timeout-minutes: 10
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - run: pip install -r requirements.txt
       - uses: actions/cache@v4
         with:
