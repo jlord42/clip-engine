@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ROOT, checklist, download, loudness_heatmap, video_moments, ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
+from clipper import ROOT, hook_line, looks_like_stream_title, transcribe, checklist, download, loudness_heatmap, video_moments, ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -25,6 +25,12 @@ with tempfile.TemporaryDirectory() as d:
                     "-f", "lavfi", "-i", "sine=duration=3", "-shortest", str(src)], check=True)
     sub.write_text(ass)
     render(src, sub, dst, (0, 0, 640, 450))
+    lufs = subprocess.run(["ffmpeg", "-nostats", "-i", str(dst), "-af", "ebur128", "-f", "null", "-"],
+                          capture_output=True, text=True).stderr.rsplit("I:", 1)[1].split("LUFS")[0]
+    assert -16 <= float(lufs) <= -12, lufs  # BUGS #10: normalised towards -14 LUFS
+    mute = d / "mute.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:duration=2", str(mute)], check=True)
+    render(mute, sub, d / "mute_out.mp4", (0, 0, 640, 450))  # no audio track must not break loudnorm
     size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
                            "-of", "csv=p=0", str(dst)], capture_output=True, text=True, check=True).stdout.strip()
     assert size == "1080,1920", size
@@ -161,5 +167,33 @@ with contextlib.redirect_stdout(out):
 line = out.getvalue()
 assert "5 listed" in line and "duplicate 1" in line and "already done 1" in line and "below min_views 1" in line, line
 assert "sent 2" in line and "skipped: Just Chatting, not gameplay 1" in line and "Sent 2 new" in line, line
+
+# Post captions (BUGS #9): stream-style titles are replaced by the best spoken line.
+W = lambda t: [{"word": w, "start": i, "end": i + 1} for i, w in enumerate(t.split())]  # noqa: E731
+assert hook_line(W("um so yeah. Take some accountability for your actions! okay")) == "Take some accountability for your actions!"
+assert hook_line(W("I'm hearing music. It sounds like a party over there")) == "It sounds like a party over there"
+assert looks_like_stream_title("🔴HELLO🔴SICK AF🔴NEW FORTNITE") and looks_like_stream_title("wow")
+assert not looks_like_stream_title("PROD ASKING OTHERS TO TAKE ACCOUNTABILITY.")
+
+# Transcription crash (BUGS #3): retried without VAD, then captions are dropped instead of losing the clip.
+class Seg:
+    def __init__(self): self.words = [type("W", (), {"word": " hi", "start": 0.0, "end": 0.5})()]
+class FlakyModel:
+    def __init__(self, fail_times): self.n = fail_times
+    def transcribe(self, audio, **kw):
+        def gen():
+            if self.n > 0:
+                self.n -= 1
+                raise IndexError("boolean index did not match indexed array")
+            yield Seg()
+        return gen(), None
+with tempfile.TemporaryDirectory() as d:
+    a = pathlib.Path(d) / "a.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=duration=1", str(a)], check=True)
+    clipper._model = FlakyModel(1)
+    assert transcribe(a) == [{"word": " hi", "start": 0.0, "end": 0.5}]
+    clipper._model = FlakyModel(2)
+    assert transcribe(a) == []
+    clipper._model = None
 
 print("all tests passed")

@@ -178,7 +178,7 @@ def vod_clips(vod_id, headers):
 _model = None
 
 
-def transcribe(path):
+def transcribe(path, language="en"):
     global _model
     if _model is None:
         from faster_whisper import WhisperModel
@@ -190,8 +190,43 @@ def transcribe(path):
     audio = np.frombuffer(pcm, np.float32)
     if not audio.size:
         return []  # clip has no sound: send it without captions
-    segments, _ = _model.transcribe(audio, language="en", word_timestamps=True, vad_filter=True)
-    return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
+    def words(vad):
+        segments, _ = _model.transcribe(audio, language=language, word_timestamps=True, vad_filter=vad)
+        return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
+    try:
+        return words(True)
+    except Exception as e:  # faster-whisper crashes on some audio (BUGS #3): retry without its voice filter
+        print(f"Transcription retry without VAD: {e}")
+        try:
+            return words(False)
+        except Exception as e:  # still failing: send the clip without captions rather than lose it
+            print(f"Transcription failed, no captions: {e}")
+            return []
+
+
+SENTENCE_END = re.compile(r"[.!?]$")
+
+
+def hook_line(words, max_words=14):
+    """The clip's best spoken line for the post caption: the first exclamation/question of 3+ words, else the
+    first sentence of 4+ words, else the opening words. No AI cost."""
+    sentences, cur = [], []
+    for w in words:
+        cur.append(w["word"].strip())
+        if SENTENCE_END.search(cur[-1]):
+            sentences.append(cur)
+            cur = []
+    sentences.append(cur)
+    ok = [x for x in sentences if 3 <= len(x) <= max_words]
+    pick = next((x for x in ok if x[-1][-1:] in "!?"), None) or next((x for x in ok if len(x) >= 4), None) \
+        or [w["word"].strip() for w in words[:10]]
+    line = " ".join(pick).strip()
+    return line[:1].upper() + line[1:]
+
+
+def looks_like_stream_title(title):
+    """Twitch clips inherit the stream's title ("🔴HELLO🔴SICK AF🔴NEW FORTNITE…") unless the clipper names them."""
+    return len(title) > 45 or len(title.strip()) < 5 or bool(re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF|]", title))
 
 
 def ass_time(t):
@@ -461,13 +496,14 @@ def render(src, ass, dst, cam):
     graph = ("[0:v]split=3[a][b][c];"
              "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:3,eq=brightness=-0.3[bg];"
              f"[b]crop={w}:{h}:{x}:{y},scale={cw}:{ch},format=rgba[cam];[1:v]format=gray[m];"
-             "[cam][m]alphamerge[card];"
+             "[cam][m]alphamerge=shortest=1[card];"
              f"[c]crop=ih*1080/{gh}:ih,scale=1080:{gh}[game];"
-             f"[bg][game]overlay=0:{top}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0,"
+             f"[bg][game]overlay=0:{top}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0:shortest=1,"
              f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]")  # relative paths: "C:\..." breaks filters
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()),
                     "-loop", "1", "-i", mask, "-loop", "1", "-i", frame, "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",  # same loudness for every clip (TikTok/Reels ~-14 LUFS)
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
                    check=True, cwd=folder)
 
@@ -481,6 +517,7 @@ def render_full(src, ass, dst, x, w):
     graph = f"[0:v]crop={w}:ih:{x}:0,scale=1080:1920,ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",  # same loudness for every clip (TikTok/Reels ~-14 LUFS)
                     "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(pathlib.Path(dst).resolve())],
                    check=True, cwd=folder)
 
@@ -622,22 +659,28 @@ def make_and_send(m, campaign, s):
             raise NotUsable("streamer's face not on a webcam")
         if score < campaign.get("min_motion", 0):
             raise NotUsable(f"looks like a lobby/menu (motion {score:.1f})")
-        ass.write_text(build_ass(transcribe(src), caption_y(card_height(cam))))
+        words = transcribe(src, campaign.get("language", "en"))
+        ass.write_text(build_ass(words, caption_y(card_height(cam))))
         render(src, ass, dst, cam)
     else:
         cw = min(W, H * 9 // 16) // 2 * 2
         x = int(min(max(0, (face_x or W / 2) - cw / 2), W - cw)) // 2 * 2
-        ass.write_text(build_ass(transcribe(src), FULL_CAPTION_Y))
+        words = transcribe(src, campaign.get("language", "en"))
+        ass.write_text(build_ass(words, FULL_CAPTION_Y))
         render_full(src, ass, dst, x, cw)
+    headline = hook_line(words) if words and looks_like_stream_title(m["title"]) else m["title"]
+    caption = f"{headline}\n\n{' '.join(campaign.get('tags', []))}".strip()
     if PREVIEW_ONLY:
         prev = WORK / "previews"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2", "-i", str(dst), "-frames:v", "1",
                         "-vf", "scale=540:960", str(prev / f"{key}_final.jpg")], check=True)
         dst.replace(prev / f"{key}.mp4")
+        for f in sorted((WORK / "frames").glob("*.png")):  # raw analysis frames, for tuning detection offline
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(f), str(prev / f"{key}_{f.stem}.jpg")])
         (prev / f"{key}.ass").write_text(ass.read_text())
-        (prev / f"{key}.json").write_text(json.dumps({**m, "layout": layout, "cam": cam, "motion": score}, indent=1))
+        (prev / f"{key}.json").write_text(json.dumps({**m, "layout": layout, "cam": cam, "motion": score,
+                                                          "post_caption": caption}, indent=1))
         return
-    caption = f"{m['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
                                     {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
     at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
