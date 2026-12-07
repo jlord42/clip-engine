@@ -9,9 +9,9 @@ SECRET = re.compile(r"\b\d{8,10}:AA[A-Za-z0-9_-]{30,}\b"          # Telegram bot
                     r"|\bx-access-token:[A-Za-z0-9_]{20,}")       # literal token in a git URL
 
 # Files that hold secrets: .env and .env.* (except templates), private keys, credential/secret JSON, SSH keys.
-SECRET_FILE = re.compile(r"(^|[/\\\s'\"=])(\.env(\.(?!example\b|sample\b|template\b)[\w.-]+)?|[\w.-]*\.(pem|key|p12|pfx)"
-                         r"|id_(rsa|ed25519|ecdsa)[\w.]*|[\w.-]*(credentials|secrets?|service[-_]account)[\w.-]*\.json)"
-                         r"(?=$|[\s'\";|&)])", re.I)
+SECRET_FILE = re.compile(r"\.env(?!\.(example|sample|template)\b)(?!\w)"  # .env, .env.local, .env*, ".env"x - not .environ
+                         r"|\.(pem|key|p12|pfx)(?!\w)|id_(rsa|ed25519|ecdsa)"
+                         r"|(credentials|secrets?|service[-_]account)[\w.*-]*\.json", re.I)
 
 data = json.load(sys.stdin)
 tool, inp = data.get("tool_name", ""), data.get("tool_input", {})

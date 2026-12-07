@@ -14,7 +14,13 @@ the owner saves them in GitHub. The bot token was shown in a screenshot once and
 - Telegram: updates from any other chat are ignored (`handle_telegram`).
 - Error text has the bot token replaced with `***`; the Twitch secret goes in a POST body, not the URL.
 - Third-party Actions are pinned to commit SHAs; the clip job has `contents: write` (to save `state.json`) and the secrets.
-- `.claude/hooks/guard.py` blocks writing token-like strings or `.env` files, and `git add` of `.env`.
+- `.claude/hooks/guard.py` (PreToolUse) blocks reading/writing secret files (`.env`, `.env.*` except
+  `.env.example`, `*.pem`, `*.key`, SSH keys, `*credentials*.json`, `secrets.json`), shell commands that name them
+  (`cat`, `cp`, `git add -f`, `tar`…), and writing token-like strings. `permissions.deny` in `.claude/settings.json`
+  repeats the key file rules. Limit: it stops accidents, not deliberate shell obfuscation (e.g. brace expansion);
+  normal permission prompts still apply. The same patterns are in `.gitignore`.
+- History scan (2026-12-07, all 57 commits, main + previews): no tokens, keys or chat ID. One upload commit made on
+  github.com shows the owner's personal email as author (see tasks/BUGS.md #7).
 
 ## Repo is public
 Anyone can read the code, `campaigns.json`, `state.json` (clip URLs, captions) and run logs. No secrets are in them.
