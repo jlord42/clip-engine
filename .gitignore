@@ -5,3 +5,8 @@ log.txt
 models/
 inbox/*
 !inbox/.gitkeep
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
