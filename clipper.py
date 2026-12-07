@@ -191,7 +191,8 @@ def transcribe(path, language="en"):
     if not audio.size:
         return []  # clip has no sound: send it without captions
     def words(vad):
-        segments, _ = _model.transcribe(audio, language=language, word_timestamps=True, vad_filter=vad)
+        segments, _ = _model.transcribe(audio, language=language, word_timestamps=True, vad_filter=vad,
+                                          condition_on_previous_text=False)  # one bad stretch must not blank the rest
         return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
     try:
         return words(True)
