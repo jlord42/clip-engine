@@ -15,4 +15,5 @@ Format: `#n [severity] title`: evidence → suggested fix. Remove when fixed (no
   detect, card trims part of the webcam). Partial fix of #2. → More real frames; maybe colour/temporal cues.
 - **#13 [low] Post captions without AI are basic**: 3 of 4 test clips fell back to "<creator> moment 😂" because their
   speech was all swearing or fragments. Owner can edit before posting. → Optional AI hook later (costs; owner's OK).
-
+- **#11 [low] Double captions** when the stream has its own burned-in subtitles (2 of 6 clips, 2026-12-07). → Watch;
+  owner can reject.
