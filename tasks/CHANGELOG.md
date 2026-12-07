@@ -3,6 +3,11 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-07
+- Fixed BUGS #1: Twitch clips are fetched page by page (913 found in a week instead of 20); runs send clips again.
+- Each run logs Telegram activity (messages, presses, approvals, clips awaiting approval).
+- Buttons on clips replaced by a redo now get a reply; button spinners stop.
+- Security: guard covers `.env.*`, keys and credential files for read/write/shell; `permissions.deny` added;
+  auto-approved commands narrowed to exact ones; history scanned (no secrets).
 - Claude Code project setup: docs/, tasks/, .claude/ (agents, skills, rules, hooks), PROJECT_CONTROL_CENTRE.md.
 - CLAUDE.md added.
 

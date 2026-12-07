@@ -2,7 +2,7 @@
 
 | Service | Used for | Auth | Notes |
 |---|---|---|---|
-| Telegram Bot API | send clips (`sendVideo`, 50 MB max), buttons, read updates (`getUpdates`) | `TELEGRAM_BOT_TOKEN` | Only one runner may poll. Updates kept by Telegram for 24 h. |
+| Telegram Bot API | send clips (`sendVideo`, 50 MB max), buttons (`answerCallbackQuery`), read updates (`getUpdates`; each run logs counts) | `TELEGRAM_BOT_TOKEN` | Only one runner may poll. Updates kept by Telegram for 24 h. |
 | Twitch Helix | `/users`, `/clips` (sorted by views, paginated), `/videos` | app token from `TWITCH_CLIENT_ID/SECRET` | `/clips` returns `video_id`, `vod_offset`, `game_id` (Just Chatting = 509658) |
 | yt-dlp | download clips/sections, video metadata incl. YouTube `heatmap` | none | Works from GitHub for Twitch; YouTube blocked on GitHub |
 | Content Rewards | public campaign list `/c/discover/clipping` | none | Read via `https://r.jina.ai/` (JS-rendered page). Campaign rules/files visible only after joining. |

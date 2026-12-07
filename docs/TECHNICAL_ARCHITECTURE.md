@@ -15,7 +15,7 @@ SFace) · numpy · requests. No web app, no database server, no frontend. Runs o
 | 1 | Content discovery | `scout.py` (Content Rewards list → Telegram daily) | ✅ ranks by money/clipper; ignores fit |
 | 2 | Creator & source management | `campaigns.json`; `moments`, `top_clips`, `vod_clips`, `youtube_moments`, `video_moments`, `link_moments` | ✅ Twitch, VOD, links, files · ⚠️ YouTube blocked on GitHub |
 | 3 | Viral intelligence | viewer signals: clip views, YouTube heatmap, `loudness_heatmap` | ⚠️ no trend/LLM layer (by choice: research on request) |
-| 4 | Clip detection & timestamps | `peak_windows`, `vod_clips`, `top_clips` | ✅ · 🐞 `top_clips` fetches only 20 (BUGS #1) |
+| 4 | Clip detection & timestamps | `peak_windows`, `clip_pages` (cursor), `vod_clips`, `top_clips` | ✅ |
 | 5 | Video processing | `download`, `analyse` (`FaceMatcher`, `pick_face`, `webcam_rect`, `fit_card`, `motion`), `render`, `render_full`, `card_assets` | ✅ split + full templates |
 | 6 | Captions & hooks | `transcribe`, `build_ass` (Anton, 3 words, yellow active word, pop) | ✅ captions · ❌ hook text (title = source title) |
 | 7 | Quality assurance | `NotUsable` filters (Just Chatting, no matching face, lobby by `min_motion`), owner's Approve button, preview runs | ✅ |

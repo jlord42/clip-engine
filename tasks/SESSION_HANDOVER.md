@@ -1,19 +1,26 @@
 # Session handover
 
-Overwritten at the end of each session by the `/session-handover` skill. Keep it under 40 lines.
+## 2026-12-07: pipeline reliability pass
 
-## 2026-12-07: Claude Code project setup
+**Completed**
+- BUGS #1 fixed: `clip_pages()` follows Twitch's cursor for `top_clips` and `vod_clips` (913 clips/week found, was 20).
+- Telegram: per-run activity log line; reply on buttons of clips cleared by a redo; `answerCallbackQuery`.
+- Approval investigation: `tg_offset` unchanged since 2 Dec and the new log shows 0 presses → the 7 waiting clips
+  were never pressed. No code fault found; unit-tested path (approve → checklist reply) unchanged.
+- Security: guard covers `.env.*`/keys/credentials for Read/Write/Edit/Bash; `permissions.deny`; exact-command allowlist;
+  `.gitignore` extended. Full-history scan: no secrets; owner's personal email on commit 17eb38c (BUGS #7).
 
-**Completed:** audit; docs/ (9 files); tasks/ (6 files); CLAUDE.md rewritten short; .claude/ agents (10),
-skills (9), path-scoped rules, settings with safe hooks; PROJECT_CONTROL_CENTRE.md.
+**Files changed:** clipper.py, test_clipper.py, .claude/hooks/guard.py, .claude/settings.json, .gitignore, docs (SECURITY,
+TECHNICAL_ARCHITECTURE, API_INTEGRATIONS), tasks (BUGS, CHANGELOG, CURRENT_TASK), PROJECT_CONTROL_CENTRE.md.
 
-**Files changed:** only new docs/config, plus CLAUDE.md. No application code changed.
+**Tests performed**
+- `python test_clipper.py`: all passed (new: pagination over 3 fake pages + page cap + VOD filter; stale-button reply).
+- Guard: 29 cases, 28 pass; brace-expansion obfuscation (`.e{n,}v`) not caught (documented limit).
+- Preview run 47916934427: 898 clips listed, 1 rendered (split, webcam found, motion 21.6), nothing sent.
+- Normal run 47917441535: "Sent 1 new clip(s)", Telegram send succeeded, state.json pending 6 → 7.
+- NOT tested: a real button press end-to-end (needs the owner); clip visually inspected by a human.
 
-**Tests:** `python test_clipper.py` passed; hook scripts tested with sample inputs.
+**Outstanding:** owner steps in CURRENT_TASK.md; BUGS #2-#8; owner decision on BUGS #7.
 
-**Outstanding:** BUGS #1 (0 clips per run). Owner: accounts, Whop, Buffer, approve 6 waiting clips, join campaigns.
-
-**Decisions:** see DECISIONS.md (2026-12-07 entries).
-
-**Exact next action:** in clipper.py `top_clips`, paginate `/helix/clips` (`first: 100` + `after` cursor, as in
-`vod_clips`), run tests, dispatch clip.yml, confirm "Sent N new" in the log.
+**Exact next action:** after the owner presses ✅ on one clip, read the next clip.yml run log for
+`Telegram: … 1 approved` and confirm the checklist reply arrived; then record the approval flow as verified.

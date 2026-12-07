@@ -3,17 +3,17 @@
 **Objective:** side income from paid clipping campaigns: the system finds and edits viral clips; the owner approves,
 posts and submits them for payment. Details: `docs/PROJECT_OVERVIEW.md`.
 
-## Status (2026-12-07)
-- Pipeline live on GitHub Actions: clip.yml hourly ✅, scout.yml daily ✅ (all recent runs succeeded).
-- 🐞 Last 6 runs sent 0 clips (BUGS #1). 6 clips await approval; 0 approved; no earnings yet.
-- Live campaign: JasonTheWeen ($9,000 pool, Twitch). Owner's social accounts: TikTok only so far.
+## Status (2026-12-07, verified)
+- Pipeline working: BUGS #1 fixed (913 Twitch clips found vs 20); normal run 47917441535 sent a new clip to Telegram.
+- clip.yml hourly ✅, scout.yml daily ✅. 7 clips await approval; 0 Telegram button presses received since 2 Dec.
+- Live campaign: JasonTheWeen ($9,000 pool, Twitch). Owner's social accounts: TikTok only so far. No earnings yet.
 
 ## Modules
 | Module | State |
 |---|---|
 | Discovery (scout) | ✅ |
 | Sources (Twitch, VODs, links, files) | ✅ · YouTube ❌ on GitHub |
-| Viral signals / clip detection | ✅ · 🐞 #1 |
+| Viral signals / clip detection | ✅ |
 | Video processing (split / full) | ✅ |
 | Captions | ✅ · hooks ❌ |
 | QA filters + approval | ✅ |
@@ -23,8 +23,8 @@ posts and submits them for payment. Details: `docs/PROJECT_OVERVIEW.md`.
 Map to code: `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## Priority
-1. Fix BUGS #1 (`tasks/CURRENT_TASK.md`). 2. Add Tom Segura / Jo Koy once joined. 3. Scout fit filter.
-Next milestone: first approved views on Whop from 4 platforms.
+**Milestone: first approved, published, payment-eligible clip** (`tasks/CURRENT_TASK.md`). Owner-side steps first;
+no new features until it's done. Then: add Tom Segura / Jo Koy once joined; scout fit filter.
 
 ## Integrations & infrastructure
 Telegram bot @ClippingEngineerBot · Twitch Helix · Content Rewards (public list via r.jina.ai) · yt-dlp ·
