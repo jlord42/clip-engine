@@ -219,6 +219,13 @@ with tempfile.TemporaryDirectory() as d:
     assert transcribe(a) == [{"word": " hi", "start": 0.0, "end": 0.5}]
     clipper._model = FlakyModel(2)
     assert transcribe(a) == []
+    class GapModel:  # VAD pass finds only a word at the end; the no-VAD pass finds the whole clip
+        def transcribe(self, audio, vad_filter=True, **kw):
+            ws = [(0.9, 1.0)] if vad_filter else [(0.0, 0.3), (0.4, 0.7), (0.8, 1.0)]
+            seg = type("S", (), {"words": [type("W", (), {"word": " w", "start": a, "end": b})() for a, b in ws]})()
+            return iter([seg]), None
+    clipper._model = GapModel()
+    assert len(transcribe(a)) == 3  # low-coverage VAD result replaced
     clipper._model = None
 
 # Webcam box (BUGS #2): a 16:9 webcam with a game-interface line under it -> the box stops at the webcam.

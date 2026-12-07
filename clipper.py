@@ -194,15 +194,21 @@ def transcribe(path, language="en"):
         segments, _ = _model.transcribe(audio, language=language, word_timestamps=True, vad_filter=vad,
                                           condition_on_previous_text=False)  # one bad stretch must not blank the rest
         return [{"word": w.word, "start": w.start, "end": w.end} for seg in segments for w in seg.words]
+    dur = audio.size / 16000
+    covered = lambda ws: (ws[-1]["end"] - ws[0]["start"]) / dur if ws else 0.0  # noqa: E731
     try:
-        return words(True)
+        best = words(True)
     except Exception as e:  # faster-whisper crashes on some audio (BUGS #3): retry without its voice filter
         print(f"Transcription retry without VAD: {e}")
+        best = []
+    if covered(best) < 0.5:  # the voice filter can mistake game audio for silence and drop whole stretches
         try:
-            return words(False)
+            alt = words(False)
+            best = alt if len(alt) > len(best) else best
         except Exception as e:  # still failing: send the clip without captions rather than lose it
-            print(f"Transcription failed, no captions: {e}")
-            return []
+            print(f"Transcription failed without VAD too: {e}")
+    print(f"Transcript: {len(best)} words covering {covered(best):.0%} of {dur:.0f}s")
+    return best
 
 
 SENTENCE_END = re.compile(r"[.!?]$")
