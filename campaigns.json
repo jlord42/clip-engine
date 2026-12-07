@@ -1,6 +1,19 @@
 [
   {
     "name": "JasonTheWeen",
+    "active": true,
+    "id": "reach-jasontheween-pool",
+    "url": "https://reachclipping.com/JasonTheWeen",
+    "creator": "JasonTheWeen",
+    "category": "gaming streamer",
+    "joined": true,
+    "payment": {
+      "type": "pool",
+      "pool_usd": 9000,
+      "min_total_views": 700000
+    },
+    "deadline": null,
+    "max_per_run": 10,
     "twitch": [
       "jasontheween"
     ],

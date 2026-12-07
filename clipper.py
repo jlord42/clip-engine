@@ -205,6 +205,7 @@ def transcribe(path, language="en"):
 
 
 SENTENCE_END = re.compile(r"[.!?]$")
+SWEAR = re.compile(r"\b(fuck|shit|bitch|bastard|cunt|dick|pussy|nigg|fag|retard|whore|slut)", re.I)  # not for captions
 
 
 def hook_line(words, max_words=14):
@@ -217,10 +218,9 @@ def hook_line(words, max_words=14):
             sentences.append(cur)
             cur = []
     sentences.append(cur)
-    ok = [x for x in sentences if 3 <= len(x) <= max_words]
-    pick = next((x for x in ok if x[-1][-1:] in "!?"), None) or next((x for x in ok if len(x) >= 4), None) \
-        or [w["word"].strip() for w in words[:10]]
-    line = " ".join(pick).strip()
+    ok = [x for x in sentences if 3 <= len(x) <= max_words and not SWEAR.search(" ".join(x))]
+    pick = next((x for x in ok if x[-1][-1:] in "!?"), None) or next((x for x in ok if len(x) >= 4), None) or []
+    line = " ".join(pick).strip()  # "" = no clean line: the caller falls back to the campaign's caption
     return line[:1].upper() + line[1:]
 
 
@@ -389,22 +389,35 @@ def matcher_for(campaign):
     return _matchers[photo]
 
 
-def border(profile, start, stop, step, min_score=0.6):
-    """Walking from the face outwards, the strongest still straight edge (the webcam frame runs the whole way);
-    on a near-tie take the nearest, so a still line further out in the gameplay isn't mistaken for it."""
-    idx = list(range(start, stop, step))
-    if not idx:
-        return None
-    top = max(profile[i] for i in idx)
-    if top < min_score:
-        return None
-    return next(i for i in idx if profile[i] >= top - 0.05)
+def border_candidates(profile, start, stop, step, min_score=0.5, keep=5):
+    """Still, straight edges walking out from the face: the strongest index of each run of scores >= min_score,
+    nearest first."""
+    out, run = [], []
+    for i in range(start, stop, step):
+        if profile[i] >= min_score:
+            run.append(i)
+        elif run:
+            out.append(max(run, key=lambda j: profile[j]))
+            run = []
+    if run:
+        out.append(max(run, key=lambda j: profile[j]))
+    return out[:keep]
+
+
+WEBCAM_SHAPES = (16 / 9, 4 / 3)  # webcams are almost always one of these
+
+
+def shape_error(w, h):
+    import math
+    return min(abs(math.log((w / max(h, 1)) / r)) for r in WEBCAM_SHAPES)
 
 
 def webcam_rect(grays, face, W, H):
-    """The webcam overlay's box: its borders stay put while gameplay moves, so look for straight edges present
-    in nearly every frame, around the face. Falls back to a face-sized estimate on any side with no border."""
+    """The webcam overlay's box. Its borders stay put while gameplay moves, so collect still straight edges around
+    the face, then pick the combination that makes the most webcam-shaped rectangle (16:9 / 4:3). A side with no
+    edge is inferred from that shape, or estimated from the face size."""
     import cv2
+    import itertools
     import numpy as np
     still = np.mean([cv2.Canny(g, 60, 160) > 0 for g in grays], axis=0) >= 0.75
     still = cv2.dilate(still.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0  # tolerate 1px jitter
@@ -412,18 +425,26 @@ def webcam_rect(grays, face, W, H):
     cols = still[max(0, fy - fh):min(H, fy + 2 * fh), :].mean(axis=0)  # vertical lines beside the face
     rows = still[:, max(0, fx - fw // 2):min(W, fx + fw * 3 // 2)].mean(axis=1)  # horizontal lines above/below
     reach = 6
-    left = border(cols, fx - 1, max(-1, fx - reach * fw), -1)
-    right = border(cols, fx + fw, min(W, fx + fw + reach * fw), 1)
-    top = border(rows, fy - 1, max(-1, fy - reach * fh), -1)
-    bottom = border(rows, fy + fh, min(H, fy + fh + reach * fh), 1)
-    if left is not None and right is not None and right - left > reach * fw:  # too wide to be one webcam:
-        far = "left" if fx - left > right - fx - fw else "right"            # drop the side further from the face
-        left, right = (None, right) if far == "left" else (left, None)
-    x0 = left + 3 if left is not None else (0 if fx < reach * fw else max(0, fx - int(1.4 * fw)))
-    x1 = right - 3 if right is not None else (W if W - fx - fw < reach * fw else min(W, fx + int(2.4 * fw)))
-    y0 = top + 3 if top is not None else (0 if fy < reach * fh else max(0, fy - fh))
-    y1 = bottom - 3 if bottom is not None else (H if H - fy - fh < reach * fh else min(H, fy + 3 * fh))
-    return x0, y0, x1 - x0, y1 - y0
+    sides = [border_candidates(cols, fx - 1, max(-1, fx - reach * fw), -1) + [None],
+             border_candidates(cols, fx + fw, min(W, fx + fw + reach * fw), 1) + [None],
+             border_candidates(rows, fy - 1, max(-1, fy - reach * fh), -1) + [None],
+             border_candidates(rows, fy + fh, min(H, fy + fh + reach * fh), 1) + [None]]
+    best = None
+    for combo in itertools.product(*(enumerate(c) for c in sides)):
+        (li, l), (ri, r), (ti, t), (bi, b) = combo
+        x0 = l + 3 if l is not None else (0 if fx < reach * fw else max(0, fx - int(1.4 * fw)))
+        x1 = r - 3 if r is not None else (W if W - fx - fw < reach * fw else min(W, fx + int(2.4 * fw)))
+        y0 = t + 3 if t is not None else (0 if fy < reach * fh else max(0, fy - fh))
+        y1 = b - 3 if b is not None else (H if H - fy - fh < reach * fh else min(H, fy + 3 * fh))
+        if t is not None and b is not None and (l is None) != (r is None):  # one side missing: infer it from 16:9
+            w = int((y1 - y0) * 16 / 9)
+            x0, x1 = (max(0, x1 - w), x1) if l is None else (x0, min(W, x0 + w))
+        if x1 - x0 < fw * 2 or y1 - y0 < fh * 2:
+            continue
+        cost = shape_error(x1 - x0, y1 - y0) + 0.25 * [l, r, t, b].count(None) + 0.03 * (li + ri + ti + bi)
+        if best is None or cost < best[0]:
+            best = (cost, (x0, y0, x1 - x0, y1 - y0))
+    return best[1] if best else (max(0, fx - fw), max(0, fy - fh), min(W, 3 * fw), min(H, 3 * fh))
 
 
 def fit_card(rect, face, W, H):
@@ -668,7 +689,9 @@ def make_and_send(m, campaign, s):
         words = transcribe(src, campaign.get("language", "en"))
         ass.write_text(build_ass(words, FULL_CAPTION_Y))
         render_full(src, ass, dst, x, cw)
-    headline = hook_line(words) if words and looks_like_stream_title(m["title"]) else m["title"]
+    headline = m["title"]
+    if looks_like_stream_title(headline):
+        headline = (words and hook_line(words)) or campaign.get("fallback_caption", f"{m['who']} moment 😂")
     caption = f"{headline}\n\n{' '.join(campaign.get('tags', []))}".strip()
     if PREVIEW_ONLY:
         prev = WORK / "previews"
@@ -727,10 +750,37 @@ def moments(campaign, links=()):
         yield from video_moments(entry, campaign)
 
 
+SOURCES = ("twitch", "twitch_vods", "youtube", "videos")
+CAMPAIGN_KEYS = set(SOURCES) | {
+    # engine settings
+    "name", "active", "max_per_run", "hours", "min_views", "per_video", "clip_seconds", "layout", "face", "cam",
+    "gameplay_only", "min_motion", "language", "tags", "fallback_caption", "platforms", "rules",
+    # campaign facts, for comparing campaigns (the engine doesn't use them)
+    "id", "url", "creator", "category", "payment", "deadline", "budget_usd", "joined", "notes"}
+
+
+def check_campaigns(campaigns):
+    """Catch config mistakes (typos, no sources, duplicate names) so adding a campaign never needs code changes."""
+    problems, names = [], set()
+    for c in campaigns:
+        name = c.get("name") or "?"
+        if name == "?" or name in names:
+            problems.append(f"campaign {name!r}: missing or duplicate name")
+        names.add(name)
+        problems += [f"{name}: unknown setting {k!r} (typo?)" for k in c if k not in CAMPAIGN_KEYS]
+        if c.get("active", True) and not any(c.get(k) for k in SOURCES):
+            problems.append(f"{name}: no sources ({', '.join(SOURCES)}); only pasted links will be clipped")
+        if c.get("layout", "auto") not in ("auto", "split", "full"):
+            problems.append(f"{name}: layout must be auto, split or full")
+    return problems
+
+
 def main():
     global save_state
     s = load_state()
     campaigns = json.loads((ROOT / "campaigns.json").read_text())
+    for problem in check_campaigns(campaigns):
+        print(f"Config warning: {problem}")
     if PREVIEW_ONLY:
         save_state = lambda s: None  # noqa: E731 - a preview run leaves state.json untouched
     else:
@@ -740,7 +790,10 @@ def main():
     links = s.setdefault("links", [])
     seen = set(s["seen"])
     for campaign in campaigns:
-        funnel, views, games, listed = {}, {}, {}, set()
+        if campaign.get("active", True) is False:
+            print(f"Campaign {campaign['name']}: paused (active: false)")
+            continue
+        funnel, views, games, listed, made_here = {}, {}, {}, set(), 0
         count = lambda d, k: d.__setitem__(k, d.get(k, 0) + 1)  # noqa: E731
         try:
             matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
@@ -765,13 +818,15 @@ def main():
                 if v is not None and v < campaign.get("min_views", 50):
                     count(funnel, "below min_views"); continue
                 count(games, m.get("game_id") or "-")
-                if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
+                if made >= MAX_PER_RUN or made_here >= campaign.get("max_per_run", MAX_PER_RUN) \
+                        or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
                     count(funnel, "over run cap"); continue
                 tries += 1
                 try:
                     make_and_send(m, campaign, s)
                     s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
+                    made_here += 1
                     count(funnel, "sent")
                 except NotUsable as e:  # won't change on retry: skip for good
                     s["seen"].append(m["id"])

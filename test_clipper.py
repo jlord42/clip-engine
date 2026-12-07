@@ -152,6 +152,7 @@ assert sum(m == "answerCallbackQuery" for m, _ in sent) == 2
 
 # Run funnel: every listed clip is counted under exactly one reason.
 import io, contextlib, json as _json  # noqa: E402
+_real_loads = _json.loads
 ms = [{"id": i, "url": i, "views": v, "game_id": g} for i, v, g in
       [("a", 5000, "1"), ("a", 5000, "1"), ("b", 40, "1"), ("c", 900, "509658"), ("d", 300, "2"), ("old", 999, "1")]]
 def fake_send(m, c, st):
@@ -159,7 +160,7 @@ def fake_send(m, c, st):
         raise clipper.NotUsable("Just Chatting, not gameplay")
 clipper.moments, clipper.make_and_send, clipper.matcher_for = (lambda c, links: iter(ms)), fake_send, (lambda c: None)
 clipper.load_state = lambda: {"seen": ["old"], "pending": {}, "done": {}, "tg_offset": 0}
-clipper.json.loads = lambda txt, _l=_json.loads: [{"name": "J", "min_views": 100}] if txt.lstrip().startswith("[") else _l(txt)
+clipper.json.loads = lambda txt, _l=_real_loads: [{"name": "J", "min_views": 100}] if txt.lstrip().startswith("[") else _l(txt)
 clipper.PREVIEW_ONLY = True
 out = io.StringIO()
 with contextlib.redirect_stdout(out):
@@ -168,11 +169,31 @@ line = out.getvalue()
 assert "5 listed" in line and "duplicate 1" in line and "already done 1" in line and "below min_views 1" in line, line
 assert "sent 2" in line and "skipped: Just Chatting, not gameplay 1" in line and "Sent 2 new" in line, line
 
+# Multi-campaign: per-campaign cap, paused campaigns, config check.
+clipper.json.loads = lambda txt, _l=_real_loads: ([{"name": "A", "min_views": 100, "max_per_run": 1, "twitch": ["a"]},
+                                                  {"name": "B", "active": False, "twitch": ["b"]},
+                                                  {"name": "C", "min_views": 100, "twitch": ["c"]}]
+                                                 if txt.lstrip().startswith("[") else _l(txt))
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    clipper.main()
+log = out.getvalue()
+funnel_a = next(l for l in log.splitlines() if l.startswith("Funnel A"))
+assert "sent 1," in funnel_a and "over run cap 2" in funnel_a, funnel_a  # A capped at 1 clip
+assert "sent 2" in next(l for l in log.splitlines() if l.startswith("Funnel C")), log  # C still gets its share
+assert "Campaign B: paused" in log and "Funnel B" not in log and "Funnel C" in log, log
+assert clipper.check_campaigns([{"name": "X", "twitch": ["x"], "min_veiws": 5}]) == ["X: unknown setting 'min_veiws' (typo?)"]
+_json.loads = _real_loads  # undo the patch (clipper.json is the shared json module)
+assert clipper.check_campaigns(_json.load(open(ROOT / "campaigns.json"))) == []  # the real config is clean
+
 # Post captions (BUGS #9): stream-style titles are replaced by the best spoken line.
 W = lambda t: [{"word": w, "start": i, "end": i + 1} for i, w in enumerate(t.split())]  # noqa: E731
 assert hook_line(W("um so yeah. Take some accountability for your actions! okay")) == "Take some accountability for your actions!"
 assert hook_line(W("I'm hearing music. It sounds like a party over there")) == "It sounds like a party over there"
 assert looks_like_stream_title("🔴HELLO🔴SICK AF🔴NEW FORTNITE") and looks_like_stream_title("wow")
+assert hook_line(W("It's fucking crazy bro. We're gonna get bots")) == "We're gonna get bots"  # swearing skipped
+assert hook_line(W("Fucking hell. Shit man")) == ""  # nothing clean: caller uses the campaign's fallback caption
+assert hook_line(W("It's fucking crazy bro. No way he hit that shot!")) == "No way he hit that shot!"
 assert not looks_like_stream_title("PROD ASKING OTHERS TO TAKE ACCOUNTABILITY.")
 
 # Transcription crash (BUGS #3): retried without VAD, then captions are dropped instead of losing the clip.
@@ -195,5 +216,19 @@ with tempfile.TemporaryDirectory() as d:
     clipper._model = FlakyModel(2)
     assert transcribe(a) == []
     clipper._model = None
+
+# Webcam box (BUGS #2): a 16:9 webcam with a game-interface line under it -> the box stops at the webcam.
+import numpy as np  # noqa: E402
+rng = np.random.default_rng(1)
+cam_img = (rng.random((270, 480)) * 60 + 100).astype(np.uint8)  # still "room"
+frames = []
+for _ in range(8):
+    g = (rng.random((1080, 1920)) * 255).astype(np.uint8)  # moving gameplay
+    g[600, 1300:1900] = 255  # still HUD line below the webcam
+    g[300:570, 1400:1880] = cam_img
+    g[298:572, 1398], g[298:572, 1881], g[298, 1398:1882], g[571, 1398:1882] = 255, 255, 255, 255  # webcam frame
+    frames.append(g)
+x, y, w, h = clipper.webcam_rect(frames, (1600, 380, 80, 100), 1920, 1080)
+assert abs(x - 1401) <= 8 and abs(y - 301) <= 8 and abs(x + w - 1878) <= 8 and abs(y + h - 568) <= 8, (x, y, w, h)
 
 print("all tests passed")
