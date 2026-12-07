@@ -3,6 +3,9 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-07
+- Phone shape guaranteed: outputs had a non-square-pixel flag (SAR 10240:10239); now `setsar=1` (verified 1:1, 9:16
+  on 2 real clips), and every clip is checked (1080×1920, square pixels, no part stretched/squashed > 2%) before sending.
+- TJR campaign added to campaigns.json, paused until the owner joins and a downloadable source is confirmed.
 - BUGS #3 fixed: caption crash retries without VAD, then sends without captions (clip ComfortablePiercingWaffle renders).
 - BUGS #10 fixed: every clip normalised to -14 LUFS (measured -13.4…-15.5, was -11.7…-19.1).
 - BUGS #2 mostly fixed: webcam borders chosen to make a 16:9/4:3 box; no more game HUD in the card (see #12).

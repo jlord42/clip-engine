@@ -9,7 +9,8 @@ Details: `docs/PROJECT_OVERVIEW.md`.
 - Pipeline: clip.yml hourly ✅, scout.yml daily ✅, Twitch ✅, Telegram ✅. 7 clips await approval (none pressed yet).
 - Accounts: TikTok, Instagram, YouTube, X created and connected to Whop (owner-reported). Buffer not connected;
   no automated publishing; no Content Rewards submission yet.
-- Campaigns: 1 joined (JasonTheWeen, $9,000 pool, 700k approved views needed, gameplay only). No earnings yet.
+- Campaigns: 1 joined (JasonTheWeen, $9,000 pool, 700k approved views needed, gameplay only). TJR ($0.65/1K,
+  $80k left) configured but paused: owner to join; footage source to confirm. No earnings yet.
 
 ## Modules
 | Module | State |

@@ -13,6 +13,8 @@
 7. **Captions:** `transcribe` (English, word timestamps) → `build_ass` (3 words per line, active word yellow).
 8. **Render:** `render` (blurred backdrop, rounded card with border + glow, gameplay band) or `render_full`
    (9:16 crop at `face_x`). libx264 CRF 24, AAC.
+8b. **Shape check** (`check_output`, `check_stretch`): 1080×1920, square pixels, no part stretched or squashed
+   more than 2%, or the clip is not sent (counted as an error, retried once).
 9. **Send:** `sendVideo` with Approve/Reject, views, source time, link, caption + `checklist`.
 10. **Save:** `state.json` after every clip; workflow commits it.
 

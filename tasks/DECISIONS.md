@@ -2,6 +2,9 @@
 
 Newest first. Format: date · decision · why.
 
+- 2026-12-07 · Every clip must be 1080×1920 with square pixels and ≤ 2% stretch, checked in code before sending · owner requirement.
+- 2026-12-07 · Claude never joins campaigns; the owner joins in Whop, then Claude switches the config on · account access.
+
 - 2026-12-07 · ClippingCartelHQ is multi-campaign, multi-creator; Jason is the first campaign only · owner's vision.
 - 2026-12-07 · Jason stays gameplay-only; Just Chatting not enabled · owner, while stabilising.
 - 2026-12-07 · Fixes go in the shared engine (captions, loudness, webcam shape) not Jason-specific code · reuse.
