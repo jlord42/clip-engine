@@ -218,7 +218,11 @@ with tempfile.TemporaryDirectory() as d:
     clipper._model = FlakyModel(1)
     assert transcribe(a) == [{"word": " hi", "start": 0.0, "end": 0.5}]
     clipper._model = FlakyModel(2)
-    assert transcribe(a) == []
+    try:  # audible audio but no words: retried later, never sent captionless
+        transcribe(a)
+        raise AssertionError("captionless clip not stopped")
+    except RuntimeError as e:
+        assert "will retry" in str(e), e
     class GapModel:  # VAD pass finds only a word at the end; the no-VAD pass finds the whole clip
         def transcribe(self, audio, vad_filter=True, **kw):
             ws = [(0.9, 1.0)] if vad_filter else [(0.0, 0.3), (0.4, 0.7), (0.8, 1.0)]

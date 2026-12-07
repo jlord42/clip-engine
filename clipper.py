@@ -207,7 +207,10 @@ def transcribe(path, language="en"):
             best = alt if len(alt) > len(best) else best
         except Exception as e:  # still failing: send the clip without captions rather than lose it
             print(f"Transcription failed without VAD too: {e}")
-    print(f"Transcript: {len(best)} words covering {covered(best):.0%} of {dur:.0f}s")
+    level = 20 * np.log10(float(np.sqrt(np.mean(audio ** 2))) + 1e-9)  # dBFS: speech is roughly -30..-10
+    print(f"Transcript: {len(best)} words covering {covered(best):.0%} of {dur:.0f}s, audio {level:.0f} dBFS")
+    if not best and level > -35:  # clearly audible but nothing recognised: don't send it captionless, retry later
+        raise RuntimeError(f"no words recognised in audible audio ({level:.0f} dBFS); will retry next run")
     return best
 
 
