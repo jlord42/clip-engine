@@ -144,4 +144,22 @@ texts = [d.get("text", "") for m, d in sent if m == "sendMessage"]
 assert len(texts) == 1 and "replaced in a redo" in texts[0], texts
 assert sum(m == "answerCallbackQuery" for m, _ in sent) == 2
 
+# Run funnel: every listed clip is counted under exactly one reason.
+import io, contextlib, json as _json  # noqa: E402
+ms = [{"id": i, "url": i, "views": v, "game_id": g} for i, v, g in
+      [("a", 5000, "1"), ("a", 5000, "1"), ("b", 40, "1"), ("c", 900, "509658"), ("d", 300, "2"), ("old", 999, "1")]]
+def fake_send(m, c, st):
+    if m["game_id"] == "509658":
+        raise clipper.NotUsable("Just Chatting, not gameplay")
+clipper.moments, clipper.make_and_send, clipper.matcher_for = (lambda c, links: iter(ms)), fake_send, (lambda c: None)
+clipper.load_state = lambda: {"seen": ["old"], "pending": {}, "done": {}, "tg_offset": 0}
+clipper.json.loads = lambda txt, _l=_json.loads: [{"name": "J", "min_views": 100}] if txt.lstrip().startswith("[") else _l(txt)
+clipper.PREVIEW_ONLY = True
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    clipper.main()
+line = out.getvalue()
+assert "5 listed" in line and "duplicate 1" in line and "already done 1" in line and "below min_views 1" in line, line
+assert "sent 2" in line and "skipped: Just Chatting, not gameplay 1" in line and "Sent 2 new" in line, line
+
 print("all tests passed")

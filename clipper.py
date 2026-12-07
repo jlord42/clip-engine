@@ -28,6 +28,7 @@ TG = f"https://api.telegram.org/bot{TG_TOKEN}"
 CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
 MAX_PER_RUN = int(os.environ.get("MAX_CLIPS_PER_RUN", "5"))
 PREVIEW_ONLY = os.environ.get("PREVIEW_ONLY") == "1"  # make clips + preview images, send nothing, change no state
+PREVIEW_CLIP_IDS = os.environ.get("PREVIEW_CLIP_IDS", "").split()  # preview only: re-render these Twitch clips
 
 
 def load_state():
@@ -579,7 +580,8 @@ JUST_CHATTING = "509658"  # Twitch category id
 
 def as_moment(c):
     return {"id": c["id"], "url": c["url"], "title": c["title"], "who": c["broadcaster_name"],
-            "views": c["view_count"], "section": None, "game_id": c.get("game_id")}
+            "views": c["view_count"], "section": None, "game_id": c.get("game_id"),
+            "duration": c.get("duration"), "created_at": c.get("created_at")}
 
 
 def twitch_moments(login, campaign, headers):
@@ -628,8 +630,12 @@ def make_and_send(m, campaign, s):
         ass.write_text(build_ass(transcribe(src), FULL_CAPTION_Y))
         render_full(src, ass, dst, x, cw)
     if PREVIEW_ONLY:
+        prev = WORK / "previews"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "2", "-i", str(dst), "-frames:v", "1",
-                        "-vf", "scale=540:960", str(WORK / "previews" / f"{key}_final.jpg")], check=True)
+                        "-vf", "scale=540:960", str(prev / f"{key}_final.jpg")], check=True)
+        dst.replace(prev / f"{key}.mp4")
+        (prev / f"{key}.ass").write_text(ass.read_text())
+        (prev / f"{key}.json").write_text(json.dumps({**m, "layout": layout, "cam": cam, "motion": score}, indent=1))
         return
     caption = f"{m['title']}\n\n{' '.join(campaign.get('tags', []))}".strip()
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
@@ -689,28 +695,55 @@ def main():
     made = tries = 0
     failed = s.setdefault("failed", {})
     links = s.setdefault("links", [])
+    seen = set(s["seen"])
     for campaign in campaigns:
+        funnel, views, games, listed = {}, {}, {}, set()
+        count = lambda d, k: d.__setitem__(k, d.get(k, 0) + 1)  # noqa: E731
         try:
             matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
-            for m in moments(campaign, links):
+            source = moments(campaign, links)
+            if PREVIEW_CLIP_IDS:  # re-render chosen clips (e.g. ones awaiting approval) to inspect them
+                ids = "&".join(f"id={i}" for i in PREVIEW_CLIP_IDS)
+                r = requests.get(f"https://api.twitch.tv/helix/clips?{ids}", headers=twitch_headers(), timeout=30)
+                r.raise_for_status()
+                source = map(as_moment, r.json()["data"])
+                seen = set()
+            for m in source:
+                if m["id"] in listed:
+                    count(funnel, "duplicate"); continue
+                listed.add(m["id"])
+                v = m["views"]
+                count(views, "unknown" if v is None else "1000+" if v >= 1000 else "500-999" if v >= 500
+                      else "100-499" if v >= 100 else "50-99" if v >= 50 else "<50")
+                if m["id"] in seen:
+                    count(funnel, "already done"); continue
+                if failed.get(m["id"], 0) >= 2:
+                    count(funnel, "failed twice"); continue
+                if v is not None and v < campaign.get("min_views", 50):
+                    count(funnel, "below min_views"); continue
+                count(games, m.get("game_id") or "-")
                 if made >= MAX_PER_RUN or tries >= 3 * MAX_PER_RUN:  # stop a broken run from grinding through 400 clips
-                    break
-                if m["id"] in s["seen"] or failed.get(m["id"], 0) >= 2 or (m["views"] is not None and m["views"] < campaign.get("min_views", 50)):
-                    continue
+                    count(funnel, "over run cap"); continue
                 tries += 1
                 try:
                     make_and_send(m, campaign, s)
                     s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
+                    count(funnel, "sent")
                 except NotUsable as e:  # won't change on retry: skip for good
                     s["seen"].append(m["id"])
+                    count(funnel, "skipped: " + re.sub(r" \(.*", "", str(e)))
                     print(f"Skipped {m['url']}: {e}")
                 except Exception as e:  # one bad clip must not stop the run
+                    count(funnel, "error")
                     failed[m["id"]] = failed.get(m["id"], 0) + 1
                     print(f"Skipped {m['url']}: {str(e).replace(TG_TOKEN or '\0', '***')}")
                 save_state(s)
         except Exception as e:  # one broken source must not stop the other campaigns
             print(f"Campaign {campaign['name']} failed: {str(e).replace(TG_TOKEN or '\0', '***')}")
+        fmt = lambda d: ", ".join(f"{k} {n}" for k, n in sorted(d.items(), key=lambda kv: -kv[1]))  # noqa: E731
+        print(f"Funnel {campaign['name']}: {len(listed)} listed | {fmt(funnel)}\n"
+              f"  views of listed: {fmt(views)}\n  categories of new clips >= min_views: {fmt(games)}")
     s["links"] = [lk for lk in links if time.time() - lk["added"] < LINK_DAYS * 86400]
     save_state(s)
     print(f"Sent {made} new clip(s) for approval.")
