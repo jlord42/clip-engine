@@ -5,12 +5,15 @@ viral clips for each joined campaign; the owner approves, posts and submits them
 Details: `docs/PROJECT_OVERVIEW.md`.
 
 ## Status (2026-12-07, verified unless marked)
-- Engine: caption crash, loudness, webcam HUD and stream-title captions fixed; preview of 4 problem clips passed.
-- Pipeline: clip.yml hourly ✅, scout.yml daily ✅, Twitch ✅, Telegram ✅. 7 clips await approval (none pressed yet).
-- Accounts: TikTok, Instagram, YouTube, X created and connected to Whop (owner-reported). Buffer not connected;
-  no automated publishing; no Content Rewards submission yet.
-- Campaigns: 1 joined (JasonTheWeen, $9,000 pool, 700k approved views needed, gameplay only). TJR ($0.65/1K,
-  $80k left) configured but paused: owner to join; footage source to confirm. No earnings yet.
+- **Ready for you:** best Jason clip ("PROD ASKING OTHERS TO TAKE ACCOUNTABILITY") in Telegram, improved render.
+  9 Jason clips await approval; 0 pressed so far.
+- Engine: caption crash, loudness, webcam HUD, stream-title captions, phone shape (1080×1920, square pixels),
+  swear masking all fixed and checked in preview. Caption completeness varies between runs (BUGS #14, mitigated).
+- Pipeline: clip.yml hourly ✅, scout.yml daily ✅, Twitch ✅, Telegram ✅.
+- Accounts: TikTok, Instagram, YouTube, X created + connected to Whop (owner-reported). Content Rewards account
+  verification for submissions: unconfirmed. Buffer not connected. No automated publishing.
+- Campaigns: JasonTheWeen live (gameplay only). TJR configured, **paused**: waiting for you to join + send its 4 files.
+  Campaigns are kept separate (own template, tags, platforms, rules, records; tested). No earnings yet.
 
 ## Modules
 | Module | State |
@@ -27,8 +30,8 @@ Details: `docs/PROJECT_OVERVIEW.md`.
 Map to code: `docs/TECHNICAL_ARCHITECTURE.md`.
 
 ## Priority
-1. **First paid clip** (`tasks/CURRENT_TASK.md`). 2. Published-link capture. 3. Second campaign by config only.
-Full roadmap: `tasks/BACKLOG.md`. Connection table: `docs/API_INTEGRATIONS.md`.
+1. **First paid Jason clip** (you: approve → post → submit). 2. **TJR onboarding** (you: join + send files; Claude:
+inspect, test, preview, keep paused). 3. Published-link capture. Details: `tasks/CURRENT_TASK.md`, `tasks/BACKLOG.md`.
 
 ## Integrations & infrastructure
 Telegram bot @ClippingEngineerBot · Twitch Helix · Content Rewards (public list via r.jina.ai) · yt-dlp ·

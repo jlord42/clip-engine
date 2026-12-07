@@ -3,6 +3,12 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-07
+- On-screen swearing masked (F******) by default (`mask_swears`).
+- Captions: whisper no longer conditions on previous text; if the voice filter covers < 50% of a clip it re-transcribes
+  without it; an audible clip with no recognised words is retried next run instead of sent captionless. Each clip logs
+  word count, coverage and audio level.
+- Run log shows a `Status <campaign>` line per campaign; two-campaign separation test (template, tags, checklist, records).
+- Strongest Jason clip (PROD ASKING OTHERS TO TAKE ACCOUNTABILITY) re-sent to Telegram in the improved render.
 - Phone shape guaranteed: outputs had a non-square-pixel flag (SAR 10240:10239); now `setsar=1` (verified 1:1, 9:16
   on 2 real clips), and every clip is checked (1080×1920, square pixels, no part stretched/squashed > 2%) before sending.
 - TJR campaign added to campaigns.json, paused until the owner joins and a downloadable source is confirmed.

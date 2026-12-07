@@ -1,22 +1,19 @@
 # Session handover
 
-## 2026-12-07: output and quality investigation
+## 2026-12-07: first-submission prep, multi-campaign proof
 
-**Measured (run logs, preview renders)**
-- Funnel (run 47918820921): 974 unique clips listed (910 week + 176 VOD − 112 duplicates); 930 below 100 views
-  (893 below 50); 43 already done; 1 Just Chatting. → Supply of popular clips is the limit, not the filters.
-- History (83 runs since 2 Dec): 35 clips sent; skips: Just Chatting 45, lobby 8, no webcam 5; old bugs 52.
-- Motion: gameplay 21.6-64.7, lobbies 1.8-13.9 → `min_motion: 15` separates them correctly.
-- Speed: ~35 s per clip (15 clips in 8.7 min); idle run 27 s. Public repo → Actions minutes free.
-- 6 of 7 pending clips re-rendered (run 47919410691): 11-60 s, loudness -11.7…-19.1 LUFS, first caption within 0-1.6 s,
-  speech covers 40-93%. Issues: BUGS #2, #3, #9, #10, #11.
-- Strongest pending clip: 65d3dea27e52 (1,519 views, opens on its strongest line, clean card); runner-up 307bebd6a15e
-  (3,512 views, weak opening, double captions). Not approved/rejected (owner's call).
+**Completed**
+- Jason brief re-read (unchanged); strongest clip re-sent to Telegram in the improved render (run 47941364268).
+- Engine: swearing masked on screen; whisper robustness (no conditioning, no-VAD retry on low coverage, retry instead
+  of sending captionless); per-campaign Status log line; phone-shape check (earlier today).
+- Multi-campaign: test runs Jason (split, Twitch) + TJR (full, files) in one run and asserts separate templates,
+  hashtags, checklists (TJR has no X) and pending records. TJR configured, paused.
 
-**Changed:** funnel logging, `clip_ids` preview input, preview keeps mp4/ass/json, ffmpeg fallback. Tests pass.
+**Tests:** `python test_clipper.py` passes. Preview runs: 65d3 masked captions render; caption variance seen (BUGS #14).
+Normal run 47941364268: 3 clips sent (99-100% captioned), TJR paused, Status lines per campaign.
 
-**Not measured:** views, approvals or earnings of posted clips (nothing posted yet); owner time per clip.
+**Not done / blocked:** TJR files (owner must join and send links); no button press yet; no Content Rewards
+submission yet; earnings records not built (BACKLOG #6).
 
-**Exact next action:** BACKLOG #1: in clipper.py `transcribe`, catch the faster-whisper IndexError and retry with
-`vad_filter=False`; add `loudnorm=I=-14:TP=-1.5:LRA=11` to both renders; preview with clip_ids
-ComfortablePiercingWaffleHumbleLife-p_AXLw__3q4m6s5V and WealthySmokyBeanMrDestructoid-ajZjOv4LU9RGCRKz.
+**Exact next action:** when the owner pastes TJR's 4 file links: download each in a preview run (add as TJR `videos`,
+keep `active: false` but run a preview with the campaign temporarily allowed), inspect, report.

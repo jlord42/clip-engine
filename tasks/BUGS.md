@@ -17,3 +17,7 @@ Format: `#n [severity] title`: evidence → suggested fix. Remove when fixed (no
   speech was all swearing or fragments. Owner can edit before posting. → Optional AI hook later (costs; owner's OK).
 - **#11 [low] Double captions** when the stream has its own burned-in subtitles (2 of 6 clips, 2026-12-07). → Watch;
   owner can reject.
+- **#14 [medium, mitigated] Caption count varies between runs for the same clip** (65d3dea27e52: 0 / 23 / 74 / 102 /
+  107 / 137 words across runs; another clip steady at 38). Cause unknown (download or model variance). Mitigated:
+  no-VAD retry, and audible clips with 0 words are retried instead of sent. → Log shows `Transcript:` per clip; watch.
+
