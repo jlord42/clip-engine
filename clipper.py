@@ -506,11 +506,30 @@ def analyse(src, W, H, matcher, preview):
     return cam, score, face_x
 
 
+MAX_STRETCH = 0.02  # never squash or stretch any part of the picture by more than 2%
+
+
+def check_stretch(part, src_w, src_h, out_w, out_h):
+    ratio = (out_w / src_w) / (out_h / src_h)
+    if abs(ratio - 1) > MAX_STRETCH:
+        raise ValueError(f"{part} would be {'stretched' if ratio > 1 else 'squashed'} {abs(ratio - 1):.0%}")
+
+
+def check_output(path):
+    """Every clip must be a phone-shaped 1080x1920 (9:16) video with square pixels, or it is not sent."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height,sample_aspect_ratio", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True).stdout.strip().split(",")
+    if out[:2] != ["1080", "1920"] or out[2:3] not in (["1:1"], ["N/A"]):
+        raise ValueError(f"output is {out}, expected 1080x1920 with square pixels")
+
+
 def render(src, ass, dst, cam):
     """Webcam box `cam` (x, y, w, h in source pixels) in a rounded glowing card on top, gameplay centre below."""
     folder = pathlib.Path(ass).resolve().parent
     x, y, w, h = cam
     cx, cy, cw, ch = CARD_X, CARD_Y, CARD_W, card_height(cam)
+    check_stretch("webcam card", w, h, cw, ch)
     mask, frame = card_assets(folder, ch)
     top = seam(ch)
     gh = 1920 - top
@@ -520,7 +539,7 @@ def render(src, ass, dst, cam):
              "[cam][m]alphamerge=shortest=1[card];"
              f"[c]crop=ih*1080/{gh}:ih,scale=1080:{gh}[game];"
              f"[bg][game]overlay=0:{top}[l1];[l1][card]overlay={cx}:{cy}[l2];[l2][2:v]overlay=0:0:shortest=1,"
-             f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]")  # relative paths: "C:\..." breaks filters
+             f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p,setsar=1[v]")  # relative paths: "C:\..." breaks filters
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()),
                     "-loop", "1", "-i", mask, "-loop", "1", "-i", frame, "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
@@ -532,10 +551,11 @@ def render(src, ass, dst, cam):
 FULL_CAPTION_Y = 1250  # full-screen template: lower middle, above TikTok/Reels' bottom text and buttons
 
 
-def render_full(src, ass, dst, x, w):
+def render_full(src, ass, dst, x, w, h):
     """Full-screen vertical template (vlogs, IRL, talking): a 9:16 slice of the frame at x, captions low-centre."""
     folder = pathlib.Path(ass).resolve().parent
-    graph = f"[0:v]crop={w}:ih:{x}:0,scale=1080:1920,ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p[v]"
+    check_stretch("full frame", w, h, 1080, 1920)
+    graph = f"[0:v]crop={w}:ih:{x}:0,scale=1080:1920,ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p,setsar=1[v]"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
                     "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                     "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",  # same loudness for every clip (TikTok/Reels ~-14 LUFS)
@@ -668,7 +688,8 @@ def make_and_send(m, campaign, s):
     W, H = frame_size(src)
     cam, score, face_x = analyse(src, W, H, matcher_for(campaign), WORK / "previews" / f"{key}.jpg")
     if fixed := campaign.get("cam"):  # optional fixed webcam box as fractions of the frame: [x, y, w, h]
-        cam = tuple(int(f * d) // 2 * 2 for f, d in zip(fixed, (W, H, W, H)))
+        box = tuple(int(f * d) for f, d in zip(fixed, (W, H, W, H)))
+        cam = fit_card(box, (box[0] + box[2] // 2, box[1] + box[3] // 2, 1, 1), W, H)  # card shape: no stretching
     # Templates: "split" = webcam card over gameplay, "full" = full-screen vertical (vlogs),
     # "auto" = split when there's a webcam over moving gameplay, else full. A pasted link can override.
     layout = m.get("layout") or campaign.get("layout", "auto")
@@ -688,7 +709,8 @@ def make_and_send(m, campaign, s):
         x = int(min(max(0, (face_x or W / 2) - cw / 2), W - cw)) // 2 * 2
         words = transcribe(src, campaign.get("language", "en"))
         ass.write_text(build_ass(words, FULL_CAPTION_Y))
-        render_full(src, ass, dst, x, cw)
+        render_full(src, ass, dst, x, cw, H)
+    check_output(dst)
     headline = m["title"]
     if looks_like_stream_title(headline):
         headline = (words and hook_line(words)) or campaign.get("fallback_caption", f"{campaign.get('creator') or m['who']} moment 😂")

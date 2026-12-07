@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from clipper import ROOT, hook_line, looks_like_stream_title, transcribe, checklist, download, loudness_heatmap, video_moments, ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
+from clipper import ROOT, check_output, hook_line, looks_like_stream_title, transcribe, checklist, download, loudness_heatmap, video_moments, ass_time, build_ass, peak_windows, pick_face, render, twitch_seconds
 
 assert ass_time(0) == "0:00:00.00"
 assert ass_time(65.5) == "0:01:05.50"
@@ -34,6 +34,10 @@ with tempfile.TemporaryDirectory() as d:
     size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
                            "-of", "csv=p=0", str(dst)], capture_output=True, text=True, check=True).stdout.strip()
     assert size == "1080,1920", size
+    check_output(dst)  # 1080x1920, square pixels (phones show it undistorted)
+    sar = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=sample_aspect_ratio", "-select_streams", "v",
+                          "-of", "csv=p=0", str(dst)], capture_output=True, text=True).stdout.strip()
+    assert sar == "1:1", sar
 
 hm = [{"start_time": i * 10, "end_time": i * 10 + 10, "value": v} for i, v in enumerate([0.1, 0.9, 0.85, 0.2, 0.3, 1.0, 0.1])]
 w = peak_windows(hm, n=3, length=30)
@@ -230,5 +234,13 @@ for _ in range(8):
     frames.append(g)
 x, y, w, h = clipper.webcam_rect(frames, (1600, 380, 80, 100), 1920, 1080)
 assert abs(x - 1401) <= 8 and abs(y - 301) <= 8 and abs(x + w - 1878) <= 8 and abs(y + h - 568) <= 8, (x, y, w, h)
+
+# Aspect checks: nothing squashed/stretched more than 2%.
+clipper.check_stretch("ok", 1600, 900, 984, 553)  # 16:9 into 16:9
+try:
+    clipper.check_stretch("card", 480, 384, 984, 420)  # 5:4 forced into 2.34:1 -> stretched
+    raise AssertionError("distortion not caught")
+except ValueError as e:
+    assert "stretched" in str(e), e
 
 print("all tests passed")
