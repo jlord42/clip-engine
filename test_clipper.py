@@ -243,4 +243,56 @@ try:
 except ValueError as e:
     assert "stretched" in str(e), e
 
+# On-screen swearing is masked by default (campaign setting mask_swears).
+assert clipper.censor("FUCKING,") == "F******," and clipper.censor("SHIT") == "S***" and clipper.censor("NICE") == "NICE"
+sw = [{"word": w, "start": i, "end": i + 1} for i, w in enumerate("take some fucking accountability".split())]
+assert "F******" in build_ass(sw) and "FUCKING" in build_ass(sw, mask_swears=False)
+
+# Two campaigns in one run stay separate: template, captions/hashtags, checklist, records.
+import importlib  # noqa: E402
+eng = importlib.reload(clipper)  # fresh module: earlier tests patched functions
+two = [{"name": "JasonTheWeen", "twitch": ["jasontheween"], "layout": "split", "tags": ["JasonTheWeen", "#JasonTheWeen"],
+        "platforms": ["TikTok", "X"], "rules": ["Jason rule"], "min_views": 100},
+       {"name": "TJR", "videos": ["https://drive.example/tjr.mp4"], "layout": "full", "tags": ["#TJR"],
+        "platforms": ["TikTok", "Instagram Reels", "YouTube Shorts"], "rules": ["Not on X"]}]
+fake_moments = {"JasonTheWeen": [{"id": "jclip", "url": "https://twitch.tv/j/clip/jclip", "title": "jason clip title",
+                                  "who": "jasontheween", "views": 900, "section": None, "game_id": "516575"}],
+                "TJR": [{"id": "url:tjr@60", "url": "https://drive.example/tjr.mp4", "title": "tjr video title",
+                         "who": "TJR", "views": None, "section": (60, 105)}]}
+rendered, sent2 = {}, []
+eng.moments = lambda c, links: iter(fake_moments[c["name"]])
+eng.matcher_for = lambda c: None
+eng.download = lambda m, dst: pathlib.Path(dst).write_bytes(b"x")
+eng.frame_size = lambda src: (1920, 1080)
+eng.analyse = lambda src, W, H, matcher, preview: ((1400, 700, 480, 270), 40.0, 960)
+eng.transcribe = lambda path, language="en": [{"word": "hello", "start": 0, "end": 1}]
+def fake_render(kind):
+    def go(src, ass, dst, *a):
+        pathlib.Path(dst).write_bytes(b"x")
+        rendered[pathlib.Path(dst).name] = kind
+    return go
+eng.render, eng.render_full = fake_render("split"), fake_render("full")
+eng.check_output = lambda path: None
+eng.handle_telegram = lambda st, c: None
+eng.tg = lambda method, **kw: sent2.append(kw.get("data", {})) or {}
+eng.save_state = lambda st: None
+saved = {"seen": [], "pending": {}, "done": {}, "tg_offset": 0}
+eng.load_state = lambda: saved
+real_loads = eng.json.loads
+eng.json.loads = lambda txt: two if txt.lstrip().startswith("[") else real_loads(txt)
+eng.PREVIEW_ONLY = False
+try:
+    with contextlib.redirect_stdout(io.StringIO()) as out2:
+        eng.main()
+finally:
+    eng.json.loads = real_loads
+by_campaign = {p["campaign"]: p for p in saved["pending"].values()}
+assert set(by_campaign) == {"JasonTheWeen", "TJR"}, saved["pending"]
+j, tj = by_campaign["JasonTheWeen"], by_campaign["TJR"]
+assert "#JasonTheWeen" in j["caption"] and "#TJR" not in j["caption"] and "X" in j["checklist"], j
+assert "#TJR" in tj["caption"] and "Jason" not in tj["caption"] and "Not on X" in tj["checklist"], tj
+assert "X" not in tj["checklist"].split("\n")[0], tj  # TJR posting list has no X
+assert sorted(rendered.values()) == ["full", "split"], rendered  # each campaign used its own template
+assert "Status JasonTheWeen: 1 awaiting approval" in out2.getvalue() and "Status TJR: 1 awaiting approval" in out2.getvalue()
+
 print("all tests passed")

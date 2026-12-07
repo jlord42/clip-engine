@@ -257,7 +257,12 @@ ACCENT = (255, 150, 40)        # RGB: warm orange border + glow, like the refere
 HIGHLIGHT = "&H0000E5FF&"      # ASS colour (&HAABBGGRR): yellow for the word being spoken
 
 
-def build_ass(words, cap_y=760, per_line=3):
+def censor(word):
+    """F***ING: keeps the meaning, avoids platforms down-ranking swearing on screen."""
+    return re.sub(r"[A-Za-z]+", lambda m: m[0][0] + "*" * (len(m[0]) - 1) if SWEAR.search(m[0]) else m[0], word)
+
+
+def build_ass(words, cap_y=760, per_line=3, mask_swears=True):
     """Modern captions: Anton caps, 2-3 words at a time, spoken word in yellow, quick pop on each new line."""
     out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "",
            "[V4+ Styles]",
@@ -268,6 +273,7 @@ def build_ass(words, cap_y=760, per_line=3):
     for i in range(0, len(words), per_line):
         chunk = words[i:i + per_line]
         clean = [w["word"].strip().upper().replace("{", "(").replace("}", ")").replace("\\", "") for w in chunk]
+        clean = [censor(t) for t in clean] if mask_swears else clean
         for j, w in enumerate(chunk):
             end = chunk[j + 1]["start"] if j + 1 < len(chunk) else w["end"]
             pop = r"\fscx80\fscy80\t(0,90,\fscx100\fscy100)" if j == 0 else ""
@@ -702,13 +708,13 @@ def make_and_send(m, campaign, s):
         if score < campaign.get("min_motion", 0):
             raise NotUsable(f"looks like a lobby/menu (motion {score:.1f})")
         words = transcribe(src, campaign.get("language", "en"))
-        ass.write_text(build_ass(words, caption_y(card_height(cam))))
+        ass.write_text(build_ass(words, caption_y(card_height(cam)), mask_swears=campaign.get("mask_swears", True)))
         render(src, ass, dst, cam)
     else:
         cw = min(W, H * 9 // 16) // 2 * 2
         x = int(min(max(0, (face_x or W / 2) - cw / 2), W - cw)) // 2 * 2
         words = transcribe(src, campaign.get("language", "en"))
-        ass.write_text(build_ass(words, FULL_CAPTION_Y))
+        ass.write_text(build_ass(words, FULL_CAPTION_Y, mask_swears=campaign.get("mask_swears", True)))
         render_full(src, ass, dst, x, cw, H)
     check_output(dst)
     headline = m["title"]
@@ -776,7 +782,7 @@ SOURCES = ("twitch", "twitch_vods", "youtube", "videos")
 CAMPAIGN_KEYS = set(SOURCES) | {
     # engine settings
     "name", "active", "max_per_run", "hours", "min_views", "per_video", "clip_seconds", "layout", "face", "cam",
-    "gameplay_only", "min_motion", "language", "tags", "fallback_caption", "platforms", "rules",
+    "gameplay_only", "min_motion", "language", "tags", "fallback_caption", "mask_swears", "platforms", "rules",
     # campaign facts, for comparing campaigns (the engine doesn't use them)
     "id", "url", "creator", "category", "payment", "deadline", "budget_usd", "joined", "notes"}
 
@@ -864,6 +870,11 @@ def main():
         fmt = lambda d: ", ".join(f"{k} {n}" for k, n in sorted(d.items(), key=lambda kv: -kv[1]))  # noqa: E731
         print(f"Funnel {campaign['name']}: {len(listed)} listed | {fmt(funnel)}\n"
               f"  views of listed: {fmt(views)}\n  categories of new clips >= min_views: {fmt(games)}")
+    for campaign in campaigns:  # per-campaign records, never mixed: every pending/done entry carries its campaign
+        name = campaign["name"]
+        done = [d for d in s["done"].values() if d.get("campaign") == name]
+        print(f"Status {name}: {sum(p.get('campaign') == name for p in s['pending'].values())} awaiting approval, "
+              f"{sum(d.get('status') == 'approved' for d in done)} approved, {sum(d.get('status') == 'rejected' for d in done)} rejected")
     s["links"] = [lk for lk in links if time.time() - lk["added"] < LINK_DAYS * 86400]
     save_state(s)
     print(f"Sent {made} new clip(s) for approval.")
