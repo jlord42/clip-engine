@@ -1,5 +1,7 @@
 # Clip engine
 
+**Project status, priorities and how to work on this with Claude: [PROJECT_CONTROL_CENTRE.md](PROJECT_CONTROL_CENTRE.md).**
+
 Every 2 hours this finds the most re-watched moments of your campaign streamers
 (YouTube's "most replayed" graph, or Twitch's most-viewed clips),
 turns each into a 9:16 video with big captions, and sends it to your Telegram with

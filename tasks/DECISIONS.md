@@ -1,0 +1,18 @@
+# Decisions
+
+Newest first. Format: date · decision · why.
+
+- 2026-12-07 · Project infrastructure under `docs/`, `tasks/`, `.claude/` · long single conversation was costly.
+- 2026-12-07 · Buffer free plan, not Postiz Cloud ($29/mo) · not earning yet; revisit when > $29/mo.
+- 2026-12-07 · Skip AutoClip and the yt-dlp fork · AutoClip needs a PC + paid LLM keys; the fork equals upstream.
+- 2026-12-03 · Twitch/Drive campaigns only; TJR removed · no home PC, work PC must not run a downloader.
+- 2026-12-03 · Broad niche account names, one set per niche · many campaigns; campaigns reject off-niche accounts.
+- 2026-12-02 · Templates `split` / `full` / `auto`, per-link override with the words full/split · vlogs + gaming.
+- 2026-12-02 · Trend research on request only (option A) · scheduled research would spend credits every week.
+- 2026-12-02 · Agency starter kits (startclipping.com) not worth it · upsells, $1,000 "client" = $200 cut.
+- 2026-12-02 · Camera must be the campaign creator (SFace vs photo); speaker-switching not built · reliability.
+- 2026-12-02 · Gameplay only for Jason (`gameplay_only`, `min_motion: 15`) · owner's requirement; threshold from real clips.
+- 2026-12-02 · Preview runs push to a `previews` branch · Actions artifacts unreachable from cloud sessions.
+- 2026-12-01 · No YouTube cookie/proxy workarounds · breaks YouTube's terms; blocked by safety review.
+- 2026-12-01 · Telegram as the control panel, human approval before posting · free, phone-first, platform APIs need audits.
+- 2026-12-01 · No LLM in the hourly pipeline · viewer signals (clip views, heatmap, loudness) are free.

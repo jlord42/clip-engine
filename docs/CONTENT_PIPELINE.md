@@ -1,0 +1,22 @@
+# Content pipeline (one hourly run)
+
+1. **Telegram in** (`handle_telegram`): pasted link → campaign buttons → `state.links`; Approve → checklist reply.
+2. **Candidates** (`moments`): pasted links first, then `twitch_vods`, `twitch`, `youtube`, `videos`. Ordered by
+   viewer signal (clip views / heatmap / loudness).
+3. **Filters before download:** already `seen`, failed twice, `views < min_views`, Just Chatting when `gameplay_only`.
+4. **Download** (`download`): yt-dlp (whole clip, or `--download-sections` for a window) or ffmpeg cut for local files.
+5. **Analyse** (`analyse`, 8 frames at 1 fps): face boxes (SFace match to `face` photo, else Haar) → `pick_face`
+   (box present in ≥ 3 frames) → `webcam_rect` (still straight edges) → `fit_card`; `motion` outside the webcam;
+   `face_x` for full crops. Writes `work/previews/<key>.jpg`.
+6. **Template:** `layout` from the link or campaign; `auto` = split if webcam and motion ≥ `min_motion`, else full.
+   Split requires a webcam and motion ≥ `min_motion` or the clip is skipped for good.
+7. **Captions:** `transcribe` (English, word timestamps) → `build_ass` (3 words per line, active word yellow).
+8. **Render:** `render` (blurred backdrop, rounded card with border + glow, gameplay band) or `render_full`
+   (9:16 crop at `face_x`). libx264 CRF 24, AAC.
+9. **Send:** `sendVideo` with Approve/Reject, views, source time, link, caption + `checklist`.
+10. **Save:** `state.json` after every clip; workflow commits it.
+
+Limits per run: `MAX_CLIPS_PER_RUN` (15 in clip.yml) sent, 3× that attempts.
+
+**Preview run** (`preview_only` input): steps 1-8 only; images pushed to the `previews` branch; state untouched.
+Use it before changing any visual or filter setting.
