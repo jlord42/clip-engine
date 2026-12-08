@@ -1019,8 +1019,10 @@ def main():
     links = s.setdefault("links", [])
     seen = set(s["seen"])
     if PREVIEW_LINK:  # preview one link under one campaign, even a paused one (onboarding test)
-        campaigns = [c for c in campaigns if c["name"] == PREVIEW_CAMPAIGN] or campaigns[:1]
-        campaigns = [{**campaigns[0], "active": True}]
+        chosen = [c for c in campaigns if c["name"] == PREVIEW_CAMPAIGN]
+        if not chosen:  # never fall back to another campaign: its rules and tags would be applied to this footage
+            raise SystemExit(f"Preview campaign {PREVIEW_CAMPAIGN!r} not found in campaigns.json")
+        campaigns = [{**chosen[0], "active": True}]
         links = [{"url": PREVIEW_LINK, "campaign": campaigns[0]["name"], "added": time.time()}]
     for campaign in campaigns:
         if campaign.get("active", True) is False:
