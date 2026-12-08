@@ -334,15 +334,34 @@ with tempfile.TemporaryDirectory() as d:
         def __init__(self, b): self.content, self.text = b, b.decode("latin-1")
         def raise_for_status(self): pass
     eng3 = importlib.reload(clipper)
-    eng3.requests.get = lambda url, **kw: R(files[url])
+    eng3.public_get = lambda url, *a, **kw: files[url]
     try:
         segs, init = eng3.hls_segments("https://cdn.example/v.m3u8")
         assert init is None and abs(sum(sg[2] for sg in segs) - 30) < 1, segs
         eng3.hls_section("https://cdn.example/v.m3u8", 10, 22, d / "cut.mp4")
     finally:
-        eng3.requests.get = real_get
+        pass
     got = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(d / "cut.mp4")], capture_output=True, text=True).stdout)
     assert 11 <= got <= 13, got
+
+# Playlist/segment fetches refuse non-web schemes and private addresses (SSRF guard).
+eng4 = importlib.reload(clipper)
+for bad in ("file:///etc/passwd", "http://127.0.0.1/x.ts", "http://169.254.169.254/latest", "http://10.0.0.5/a"):
+    try:
+        eng4.public_get(bad)
+        raise AssertionError(f"not refused: {bad}")
+    except ValueError:
+        pass
+
+# fit template: whole 16:9 frame over blur, phone-shaped, nothing stretched.
+eng5 = importlib.reload(clipper)
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1920x1080:duration=2",
+                    "-f", "lavfi", "-i", "sine=duration=2", "-shortest", str(d / "desk.mp4")], check=True)
+    (d / "c.ass").write_text(build_ass([{"word": "chart", "start": 0, "end": 1}], 1400))
+    eng5.render_fit(d / "desk.mp4", d / "c.ass", d / "fit.mp4", 1920, 1080)
+    eng5.check_output(d / "fit.mp4")
 
 print("all tests passed")

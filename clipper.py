@@ -78,7 +78,7 @@ def handle_telegram(s, campaigns):
         if msg and str(msg["chat"]["id"]) == CHAT:
             counts["messages"] += 1
             text = msg.get("text", "")
-            layout = next((w for w in ("full", "split") if re.search(rf"\b{w}\b", LINK.sub("", text), re.I)), None)
+            layout = next((w for w in ("full", "split", "fit") if re.search(rf"\b{w}\b", LINK.sub("", text), re.I)), None)
             for url in LINK.findall(text):
                 ask_campaign(s, url, layout, campaigns, msg["message_id"])
         q = u.get("callback_query")
@@ -521,8 +521,10 @@ def analyse(src, W, H, matcher, preview):
     cv2.putText(view, f"motion {score:.1f}", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (0, 0, 255), 4)
     preview.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(preview), cv2.resize(view, (960, int(960 * H / W))))
-    centres = sorted(b[0] + b[2] / 2 for b in (max(fr, key=lambda b: b[2] * b[3]) for fr in per_frame if fr))
-    face_x = centres[len(centres) // 2] if centres else None  # middle of the person, for the full-screen crop
+    biggest = [max(fr, key=lambda b: b[2] * b[3]) for fr in per_frame if fr]
+    big = [b for b in biggest if b[2] >= W * 0.08]  # a person filling the shot, not a thumbnail or small webcam
+    centres = sorted(b[0] + b[2] / 2 for b in big)
+    face_x = centres[len(centres) // 2] if len(big) * 2 >= len(imgs) else None  # for the full-screen crop
     return cam, score, face_x
 
 
@@ -569,6 +571,22 @@ def render(src, ass, dst, cam):
 
 
 FULL_CAPTION_Y = 1250  # full-screen template: lower middle, above TikTok/Reels' bottom text and buttons
+
+
+def render_fit(src, ass, dst, W, H):
+    """Whole frame, nothing cropped (screen shares, charts, desktops): source scaled to full width over a blurred
+    copy of itself, captions under it."""
+    folder = pathlib.Path(ass).resolve().parent
+    fh = int(1080 * H / W) // 2 * 2
+    check_stretch("whole frame", W, H, 1080, fh)
+    graph = ("[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+             "boxblur=30:3,eq=brightness=-0.3[bg];"
+             f"[b]scale=1080:{fh}[fg];[bg][fg]overlay=0:(H-h)/2,"
+             f"ass={pathlib.Path(ass).name}:fontsdir=../fonts,format=yuv420p,setsar=1[v]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pathlib.Path(src).resolve()), "-filter_complex", graph,
+                    "-map", "[v]", "-map", "0:a?", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:v", "libx264",
+                    "-preset", "veryfast", "-crf", "24", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                    str(pathlib.Path(dst).resolve())], check=True, cwd=folder)
 
 
 def render_full(src, ass, dst, x, w, h):
@@ -666,12 +684,40 @@ def ranked_moments(audio, campaign):
             yield {"section": (a, b), "reason": "loudness peak (no usable speech)"}
 
 
-def hls_segments(url):
+MAX_SEGMENT_BYTES, MAX_SECTION_BYTES, MAX_SEGMENTS = 50 * 2**20, 3 * 2**30, 3000
+
+
+def public_get(url, max_bytes=MAX_SEGMENT_BYTES, timeout=60):
+    """GET an http(s) URL that resolves only to public addresses, streamed with a size cap. Playlist and segment
+    URLs come from remote playlists, so they must not reach the runner's private network."""
+    import ipaddress
+    import socket
+    import urllib.parse
+    u = urllib.parse.urlparse(url)
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise ValueError(f"refusing non-web URL {url[:80]}")
+    for info in socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80)):
+        ip = ipaddress.ip_address(info[4][0])
+        if not ip.is_global:
+            raise ValueError(f"refusing non-public address {ip} for {u.hostname}")
+    r = requests.get(url, timeout=timeout, stream=True, allow_redirects=False)
+    r.raise_for_status()
+    data = b""
+    for chunk in r.iter_content(1 << 16):
+        data += chunk
+        if len(data) > max_bytes:
+            raise ValueError(f"response over {max_bytes // 2**20} MB: {url[:80]}")
+    return data
+
+
+def hls_segments(url, depth=0):
     """[(segment url, start s, duration s)] of an HLS media playlist, plus its init segment URL (fMP4) if any.
     A master playlist is followed to its first variant."""
-    lines = requests.get(url, timeout=30).text.splitlines()
+    lines = public_get(url, 5 * 2**20, 30).decode("utf-8", "replace").splitlines()
     if any(ln.startswith("#EXT-X-STREAM-INF") for ln in lines):
-        return hls_segments(requests.compat.urljoin(url, next(ln for ln in lines if ln and not ln.startswith("#"))))
+        if depth:
+            raise ValueError("nested master playlists")
+        return hls_segments(requests.compat.urljoin(url, next(ln for ln in lines if ln and not ln.startswith("#"))), 1)
     segs, init, t, dur = [], None, 0.0, None
     for ln in lines:
         if ln.startswith("#EXT-X-MAP:") and 'URI="' in ln:
@@ -691,12 +737,17 @@ def hls_section(url, a, b, dst):
     segs = [sg for sg in segs if sg[1] + sg[2] > a and sg[1] < b]
     if not segs:
         raise RuntimeError(f"stream has no segments between {a}s and {b}s")
+    if len(segs) > MAX_SEGMENTS:
+        raise ValueError(f"{len(segs)} segments: over the {MAX_SEGMENTS} limit")
     raw = pathlib.Path(dst).with_suffix(".part.ts")
+    total = 0
     with open(raw, "wb") as f:
         for seg_url in ([init] if init else []) + [sg[0] for sg in segs]:
-            r = requests.get(seg_url, timeout=60)
-            r.raise_for_status()
-            f.write(r.content)
+            data = public_get(seg_url)
+            total += len(data)
+            if total > MAX_SECTION_BYTES:
+                raise ValueError("stream section over the download size limit")
+            f.write(data)
     run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0.0, a - segs[0][1])), "-i", str(raw),
          "-t", str(b - a), "-c", "copy", str(dst)])
     raw.unlink()
@@ -799,7 +850,8 @@ def make_and_send(m, campaign, s):
     # "auto" = split when there's a webcam over moving gameplay, else full. A pasted link can override.
     layout = m.get("layout") or campaign.get("layout", "auto")
     if layout == "auto":  # a webcam over anything (gameplay, desktop, charts) -> split; no webcam -> full screen
-        layout = "split" if cam else "full"
+        # Without a reference photo, "the face in a still box" can be an avatar on screen, so split needs one.
+        layout = "split" if cam and campaign.get("face") else "full" if face_x is not None else "fit"
     print(f"{m['url']}: {layout}, webcam {cam}, motion {score:.1f}")
     if layout == "split":
         if not cam:
@@ -809,6 +861,11 @@ def make_and_send(m, campaign, s):
         words = transcribe(src, campaign.get("language", "en"))
         ass.write_text(build_ass(words, caption_y(card_height(cam)), mask_swears=campaign.get("mask_swears", True)))
         render(src, ass, dst, cam)
+    elif layout == "fit":
+        words = transcribe(src, campaign.get("language", "en"))
+        fh = int(1080 * H / W) // 2 * 2
+        ass.write_text(build_ass(words, min(1700, (1920 + fh) // 2 + 90), mask_swears=campaign.get("mask_swears", True)))
+        render_fit(src, ass, dst, W, H)
     else:
         cw = min(W, H * 9 // 16) // 2 * 2
         x = int(min(max(0, (face_x or W / 2) - cw / 2), W - cw)) // 2 * 2
@@ -908,8 +965,8 @@ def check_campaigns(campaigns):
         problems += [f"{name}: unknown setting {k!r} (typo?)" for k in c if k not in CAMPAIGN_KEYS]
         if c.get("active", True) and not any(c.get(k) for k in SOURCES):
             problems.append(f"{name}: no sources ({', '.join(SOURCES)}); only pasted links will be clipped")
-        if c.get("layout", "auto") not in ("auto", "split", "full"):
-            problems.append(f"{name}: layout must be auto, split or full")
+        if c.get("layout", "auto") not in ("auto", "split", "full", "fit"):
+            problems.append(f"{name}: layout must be auto, split, full or fit")
     return problems
 
 
