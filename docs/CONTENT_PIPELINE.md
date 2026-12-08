@@ -8,7 +8,7 @@
 5. **Analyse** (`analyse`, 8 frames at 1 fps): face boxes (SFace match to `face` photo, else Haar) → `pick_face`
    (box present in ≥ 3 frames) → `webcam_rect` (still straight edges) → `fit_card`; `motion` outside the webcam;
    `face_x` for full crops. Writes `work/previews/<key>.jpg`.
-6. **Template:** `layout` from the link or campaign; `auto` = split if webcam and motion ≥ `min_motion`, else full.
+6. **Template:** `layout` from the link or campaign; `auto` = split if a webcam is found (over gameplay, desktop or charts), else full; `min_motion` (if set) still skips lobbies.
    Split requires a webcam and motion ≥ `min_motion` or the clip is skipped for good.
 7. **Captions:** `transcribe` (English, word timestamps) → `build_ass` (3 words per line, active word yellow).
 8. **Render:** `render` (blurred backdrop, rounded card with border + glow, gameplay band) or `render_full`

@@ -45,7 +45,7 @@ Save the video from Telegram and post it to TikTok / Shorts / Reels, then submit
 - Campaign facts for comparing campaigns (`id`, `url`, `creator`, `payment`, `deadline`, …): docs/DATABASE_SCHEMA.md.
 - Each run log starts with `Config warning:` lines if a setting is misspelled or a campaign has no sources.
 - `layout`: `split` (webcam card over gameplay), `full` (full-screen vertical, for vlogs/IRL/talking),
-  or `auto` (split when there's a webcam over moving gameplay, else full). Paste a link with the word
+  or `auto` (split when a webcam is found over gameplay, desktop or charts, else full). Paste a link with the word
   `full` or `split` in the message to override it for that video.
 - `tags`: added to every caption. `face`: photo in `faces/` so only that streamer's webcam is framed.
 - `gameplay_only` (skip Twitch Just Chatting), `min_motion` (skip lobbies/menus; real gameplay scores 20-65).

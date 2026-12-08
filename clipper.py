@@ -798,8 +798,8 @@ def make_and_send(m, campaign, s):
     # Templates: "split" = webcam card over gameplay, "full" = full-screen vertical (vlogs),
     # "auto" = split when there's a webcam over moving gameplay, else full. A pasted link can override.
     layout = m.get("layout") or campaign.get("layout", "auto")
-    if layout == "auto":
-        layout = "split" if cam and score >= campaign.get("min_motion", 15) else "full"
+    if layout == "auto":  # a webcam over anything (gameplay, desktop, charts) -> split; no webcam -> full screen
+        layout = "split" if cam else "full"
     print(f"{m['url']}: {layout}, webcam {cam}, motion {score:.1f}")
     if layout == "split":
         if not cam:
