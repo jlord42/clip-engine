@@ -64,7 +64,9 @@
   "ArtsyResourcefulNikudonGingerPower-13oC4GPORFzDQFTx",
   "LovelyNeighborlyOcelotBigBrother-B4wRXxguR7ItoUdG",
   "SwissMoralCamelAMPTropPunch-d0QqeUPW3GeIc5d2",
-  "EagerAgitatedPlumageHeyGirl-GSh-bFnSJ-0HiHCv"
+  "EagerAgitatedPlumageHeyGirl-GSh-bFnSJ-0HiHCv",
+  "FilthyEntertainingPastaGOWSkull-csMRXU80KsI4roGg",
+  "SpikySplendidChinchillaTinyFace-gydeD_1KPuT-skcT"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -116,10 +118,36 @@
    "campaign": "JasonTheWeen",
    "caption": "You need shields?\n\nJasonTheWeen #JasonTheWeen",
    "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000"
+  },
+  "5aa087f34077": {
+   "source": "https://www.twitch.tv/jasontheween/clip/FilthyEntertainingPastaGOWSkull-csMRXU80KsI4roGg",
+   "campaign": "JasonTheWeen",
+   "caption": "ween p\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000"
   }
  },
  "done": {},
  "tg_offset": 394851456,
  "failed": {},
- "links": []
+ "links": [],
+ "clips": {
+  "5aa087f34077": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/FilthyEntertainingPastaGOWSkull-csMRXU80KsI4roGg",
+   "section": null,
+   "score": 25,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "Hit him for 52 Bro, wait pistols literally.",
+   "template": "split",
+   "sent": "2026-12-08",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
+  }
+ }
 }
