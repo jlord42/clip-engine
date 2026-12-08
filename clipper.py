@@ -15,6 +15,8 @@ import datetime as dt
 
 import requests
 
+import viral
+
 ROOT = pathlib.Path(__file__).parent
 if (ROOT / ".env").exists():
     for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
@@ -29,6 +31,8 @@ CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
 MAX_PER_RUN = int(os.environ.get("MAX_CLIPS_PER_RUN", "5"))
 PREVIEW_ONLY = os.environ.get("PREVIEW_ONLY") == "1"  # make clips + preview images, send nothing, change no state
 PREVIEW_CLIP_IDS = os.environ.get("PREVIEW_CLIP_IDS", "").split()  # preview only: re-render these Twitch clips
+PREVIEW_LINK = os.environ.get("PREVIEW_LINK", "")  # preview only: clip this link/file...
+PREVIEW_CAMPAIGN = os.environ.get("PREVIEW_CAMPAIGN", "")  # ...under this campaign, even if it is paused
 
 
 def load_state():
@@ -638,27 +642,62 @@ def loudness_heatmap(path):
     return [{"start_time": i, "end_time": i + 1, "value": v} for i, v in enumerate(smooth)]
 
 
+def ranked_moments(audio, campaign):
+    """Viral engine on a whole source: transcript + loudness -> distinct, scored, sentence-aligned moments.
+    Falls back to loudness peaks when there is no recognisable speech."""
+    n = campaign.get("max_clips_per_source", campaign.get("per_video", 3))
+    loud = loudness_heatmap(audio)
+    try:
+        words = transcribe(audio, campaign.get("language", "en"))
+    except Exception as e:  # unreadable speech: loudness still finds hype moments
+        print(f"Source transcript failed ({e}); using loudness peaks")
+        words = []
+    found = viral.select_moments(words, loud, n=n, min_len=campaign.get("clip_min_seconds", 15),
+                                 max_len=campaign.get("clip_max_seconds", 60), min_score=campaign.get("min_score", 0),
+                                 keywords=campaign.get("keywords", ())) if words else []
+    total = len(loud)
+    if found:
+        for f in found:
+            a, b = viral.pad(f, total)
+            print(f"Moment {a // 60}:{a % 60:02d}-{b // 60}:{b % 60:02d} score {f['score']} ({f['reason']}): {f['hook'][:60]!r}")
+            yield {"section": (a, b), "score": f["score"], "parts": f["parts"], "reason": f["reason"], "hook": f["hook"]}
+    else:
+        for a, b in peak_windows(loud, n, campaign.get("clip_seconds", 45)):
+            yield {"section": (a, b), "reason": "loudness peak (no usable speech)"}
+
+
+def source_audio(entry, campaign):
+    """Audio of a remote source for analysis, capped at max_source_minutes (processing-time limit)."""
+    WORK.mkdir(exist_ok=True)
+    audio = WORK / f"audio_{hashlib.md5(entry.encode()).hexdigest()[:10]}.m4a"
+    if not audio.exists():
+        cmd = ["yt-dlp", "-q", "--no-warnings", "-f", "ba/b", "-o", str(audio)]
+        if minutes := campaign.get("max_source_minutes"):
+            cmd += ["--download-sections", f"*0-{int(minutes) * 60}"]
+        run(cmd + [entry])
+    return audio
+
+
 def video_moments(entry, campaign):
-    """One "videos" entry: a local file or pattern (e.g. "inbox/*.mp4", for PC runs) or any link yt-dlp reads
-    (YouTube video, Kick VOD...). Uses YouTube's most-replayed graph when there is one, else loudness."""
+    """One "videos" entry: a local file or pattern (e.g. "inbox/*.mp4") or any link yt-dlp reads (YouTube, Kick,
+    Google Drive...). YouTube's most-replayed graph (viewer signal) wins when there is one; otherwise the viral
+    engine ranks moments from the transcript and loudness."""
     n, length = campaign.get("per_video", 3), campaign.get("clip_seconds", 45)
     if not entry.startswith("http"):
         for f in sorted(ROOT.glob(entry)):
-            for a, b in peak_windows(loudness_heatmap(f), n, length):
-                yield {"id": f"file:{f.name}@{a}", "url": str(f), "title": f.stem, "who": f.stem,
-                       "views": None, "section": (a, b)}
+            for mo in ranked_moments(f, campaign):
+                yield {"id": f"file:{f.name}@{mo['section'][0]}", "url": str(f), "title": f.stem, "who": f.stem,
+                       "views": None, **mo}
         return
     v = ytdlp_json(entry)
-    heat = v.get("heatmap")
-    if not heat:
-        WORK.mkdir(exist_ok=True)
-        audio = WORK / f"audio_{hashlib.md5(entry.encode()).hexdigest()[:10]}.m4a"
-        if not audio.exists():
-            run(["yt-dlp", "-q", "--no-warnings", "-f", "ba/b", "-o", str(audio), entry])
-        heat = loudness_heatmap(audio)
-    for a, b in peak_windows(heat, n, length):
-        yield {"id": f"url:{v.get('id', entry)}@{a}", "url": v.get("webpage_url", entry), "title": v.get("title", ""),
-               "who": v.get("uploader") or v.get("channel") or "", "views": v.get("view_count"), "section": (a, b)}
+    meta = {"url": v.get("webpage_url", entry), "title": v.get("title", ""),
+            "who": v.get("uploader") or v.get("channel") or "", "views": v.get("view_count")}
+    if v.get("heatmap"):
+        for a, b in peak_windows(v["heatmap"], n, length):
+            yield {"id": f"url:{v.get('id', entry)}@{a}", **meta, "section": (a, b), "reason": "most replayed"}
+        return
+    for mo in ranked_moments(source_audio(entry, campaign), campaign):
+        yield {"id": f"url:{v.get('id', entry)}@{mo['section'][0]}", **meta, **mo}
 
 
 def checklist(campaign):
@@ -727,9 +766,16 @@ def make_and_send(m, campaign, s):
         ass.write_text(build_ass(words, FULL_CAPTION_Y, mask_swears=campaign.get("mask_swears", True)))
         render_full(src, ass, dst, x, cw, H)
     check_output(dst)
+    if "score" not in m and words:  # clips without a source-level score (e.g. Twitch clips) are scored here
+        m["score"], m["parts"], m["reason"], m["hook"] = viral.score_window(viral.sentences(words),
+                                                                         keywords=campaign.get("keywords", ()))
+    if m.get("score", 100) < campaign.get("min_score", 0):
+        raise NotUsable(f"score {m['score']} below min_score {campaign['min_score']}")
     headline = m["title"]
     if looks_like_stream_title(headline):
-        headline = (words and hook_line(words)) or campaign.get("fallback_caption", f"{campaign.get('creator') or m['who']} moment 😂")
+        hook = m.get("hook", "") if not SWEAR.search(m.get("hook", "")) else ""
+        headline = (words and hook_line(words)) or hook or \
+            campaign.get("fallback_caption", f"{campaign.get('creator') or m['who']} moment 😂")
     caption = f"{headline}\n\n{' '.join(campaign.get('tags', []))}".strip()
     if PREVIEW_ONLY:
         prev = WORK / "previews"
@@ -747,7 +793,9 @@ def make_and_send(m, campaign, s):
     at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
     views = f" · {m['views']} views" if m["views"] is not None else ""
     post = f"\n\n{checklist(campaign)}" if checklist(campaign) else ""
-    info = f"[{campaign['name']}] {m['who']}{views}{at}\n{m['url']}\n\n{caption}{post}"
+    span = f" · {m['section'][1] - m['section'][0]}s" if m["section"] else ""
+    score = f"\nScore {m['score']}/100: {m.get('reason', '')}" if "score" in m else ""
+    info = f"[{campaign['name']}] {campaign.get('creator') or m['who']}{views}{at}{span}{score}\n{m['url']}\n\n{caption}{post}"
     with open(dst, "rb") as f:
         tg("sendVideo", files={"video": f}, data={
             "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
@@ -759,7 +807,7 @@ def make_and_send(m, campaign, s):
 def link_moments(link, campaign):
     """A link pasted into Telegram. Twitch past streams use viewers' clips; anything else the video's own signal."""
     try:
-        if vod := re.search(r"twitch\.tv/videos/(\d+)", link["url"]):
+        if (vod := re.search(r"twitch\.tv/videos/(\d+)", link["url"])) and campaign.get("vod_analysis") != "engine":
             found = map(as_moment, vod_clips(vod[1], twitch_headers()))
         else:
             found = video_moments(link["url"], campaign)
@@ -793,6 +841,8 @@ CAMPAIGN_KEYS = set(SOURCES) | {
     # engine settings
     "name", "active", "max_per_run", "hours", "min_views", "per_video", "clip_seconds", "layout", "face", "cam",
     "gameplay_only", "min_motion", "language", "tags", "fallback_caption", "mask_swears", "platforms", "rules",
+    "min_score", "clip_min_seconds", "clip_max_seconds", "max_clips_per_source", "max_source_minutes", "keywords",
+    "vod_analysis",
     # campaign facts, for comparing campaigns (the engine doesn't use them)
     "id", "url", "creator", "category", "payment", "deadline", "budget_usd", "joined", "notes"}
 
@@ -827,6 +877,10 @@ def main():
     failed = s.setdefault("failed", {})
     links = s.setdefault("links", [])
     seen = set(s["seen"])
+    if PREVIEW_LINK:  # preview one link under one campaign, even a paused one (onboarding test)
+        campaigns = [c for c in campaigns if c["name"] == PREVIEW_CAMPAIGN] or campaigns[:1]
+        campaigns = [{**campaigns[0], "active": True}]
+        links = [{"url": PREVIEW_LINK, "campaign": campaigns[0]["name"], "added": time.time()}]
     for campaign in campaigns:
         if campaign.get("active", True) is False:
             print(f"Campaign {campaign['name']}: paused (active: false)")

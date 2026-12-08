@@ -15,6 +15,14 @@ on:
         description: "Preview only: Twitch clip ids to re-render (space-separated)"
         type: string
         default: ""
+      link:
+        description: "Preview only: a video link to clip (e.g. a campaign's reference file)"
+        type: string
+        default: ""
+      campaign:
+        description: "Preview only: campaign name for that link (works even if the campaign is paused)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -65,6 +73,8 @@ jobs:
           MAX_CLIPS_PER_RUN: "15"
           PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
           PREVIEW_CLIP_IDS: ${{ inputs.preview_only && inputs.clip_ids || '' }}
+          PREVIEW_LINK: ${{ inputs.preview_only && inputs.link || '' }}
+          PREVIEW_CAMPAIGN: ${{ inputs.preview_only && inputs.campaign || '' }}
       - name: Publish previews to the "previews" branch
         if: ${{ always() && inputs.preview_only }}
         run: |

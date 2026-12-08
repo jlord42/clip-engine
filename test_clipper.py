@@ -306,4 +306,21 @@ assert "X" not in tj["checklist"].split("\n")[0], tj  # TJR posting list has no 
 assert sorted(rendered.values()) == ["full", "split"], rendered  # each campaign used its own template
 assert "Status JasonTheWeen: 1 awaiting approval" in out2.getvalue() and "Status TJR: 1 awaiting approval" in out2.getvalue()
 
+# Viral engine wired in: a long source yields distinct, scored, sentence-aligned sections.
+from test_viral import talk  # noqa: E402
+story = ["Nobody believes me but I lost a million dollars in one trade!",
+         "I was up all night watching the chart drop every single minute.",
+         "My wife walked in and asked why I was crying at five in the morning.",
+         "And that is the day I learned to always use a stop loss!"]
+filler = ["and then we kind of went over there and looked at the stuff for a while."] * 6
+src_words = talk(*filler, *story, *filler, *story, *filler)
+eng2 = importlib.reload(clipper)
+eng2.transcribe = lambda path, language="en": src_words
+eng2.loudness_heatmap = lambda path: [{"start_time": i, "end_time": i + 1, "value": -20.0} for i in range(int(src_words[-1]["end"]) + 1)]
+got = list(eng2.ranked_moments("x.m4a", {"max_clips_per_source": 3, "clip_min_seconds": 12, "clip_max_seconds": 45}))
+assert len(got) >= 2 and all("score" in g and g["section"][1] > g["section"][0] for g in got), got
+assert got[0]["hook"].startswith("Nobody believes me"), got[0]
+fallback = list(eng2.ranked_moments("x.m4a", {"min_score": 101, "per_video": 2}))
+assert fallback and all(f["reason"].startswith("loudness peak") and "score" not in f for f in fallback), fallback
+
 print("all tests passed")

@@ -79,5 +79,21 @@
       "Audience at least 50% USA/CA/AU/UK/NZ, account in a matching niche",
       "Pays once a video passes 5,000 views and is approved; submit the link on Whop within 30 minutes"
     ]
+  },
+  {
+    "name": "EngineTest",
+    "active": false,
+    "notes": "temporary: real-footage test of the viral engine; remove after",
+    "videos": [],
+    "layout": "auto",
+    "vod_analysis": "engine",
+    "max_source_minutes": 20,
+    "max_clips_per_source": 4,
+    "clip_min_seconds": 15,
+    "clip_max_seconds": 50,
+    "tags": [
+      "#test"
+    ],
+    "creator": "JasonTheWeen"
   }
 ]
