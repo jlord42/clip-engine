@@ -1,0 +1,91 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
+Style: Default,Anton,80,&H00FFFFFF,&H00000000,&H96000000,0,1,6,3,5,60,60,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.17,0:00:01.87,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WHAT{\c&H00FFFFFF&} THE F***
+Dialogue: 0,0:00:01.87,0:00:02.17,Default,,0,0,0,,{\an5\pos(540,1353)}WHAT {\c&H0000E5FF&}THE{\c&H00FFFFFF&} F***
+Dialogue: 0,0:00:02.17,0:00:02.85,Default,,0,0,0,,{\an5\pos(540,1353)}WHAT THE {\c&H0000E5FF&}F***{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.85,0:00:04.53,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DUDE{\c&H00FFFFFF&} WHAT THE
+Dialogue: 0,0:00:04.53,0:00:05.09,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE {\c&H0000E5FF&}WHAT{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:05.09,0:00:05.55,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE WHAT {\c&H0000E5FF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.55,0:00:07.17,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}F***{\c&H00FFFFFF&} NAH, THAT
+Dialogue: 0,0:00:07.17,0:00:08.69,Default,,0,0,0,,{\an5\pos(540,1353)}F*** {\c&H0000E5FF&}NAH,{\c&H00FFFFFF&} THAT
+Dialogue: 0,0:00:08.69,0:00:08.93,Default,,0,0,0,,{\an5\pos(540,1353)}F*** NAH, {\c&H0000E5FF&}THAT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:08.93,0:00:09.15,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BOY{\c&H00FFFFFF&} COLTSON IS
+Dialogue: 0,0:00:09.15,0:00:09.81,Default,,0,0,0,,{\an5\pos(540,1353)}BOY {\c&H0000E5FF&}COLTSON{\c&H00FFFFFF&} IS
+Dialogue: 0,0:00:09.81,0:00:09.95,Default,,0,0,0,,{\an5\pos(540,1353)}BOY COLTSON {\c&H0000E5FF&}IS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.95,0:00:12.73,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WORKING.{\c&H00FFFFFF&} HE'S WORKING.
+Dialogue: 0,0:00:12.73,0:00:13.49,Default,,0,0,0,,{\an5\pos(540,1353)}WORKING. {\c&H0000E5FF&}HE'S{\c&H00FFFFFF&} WORKING.
+Dialogue: 0,0:00:13.49,0:00:13.91,Default,,0,0,0,,{\an5\pos(540,1353)}WORKING. HE'S {\c&H0000E5FF&}WORKING.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:14.11,0:00:14.75,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}OKAY.{\c&H00FFFFFF&} YEAH, WELL
+Dialogue: 0,0:00:14.75,0:00:15.17,Default,,0,0,0,,{\an5\pos(540,1353)}OKAY. {\c&H0000E5FF&}YEAH,{\c&H00FFFFFF&} WELL
+Dialogue: 0,0:00:15.17,0:00:15.41,Default,,0,0,0,,{\an5\pos(540,1353)}OKAY. YEAH, {\c&H0000E5FF&}WELL{\c&H00FFFFFF&}
+Dialogue: 0,0:00:15.41,0:00:16.17,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}AS{\c&H00FFFFFF&} YOU CAN
+Dialogue: 0,0:00:16.17,0:00:16.95,Default,,0,0,0,,{\an5\pos(540,1353)}AS {\c&H0000E5FF&}YOU{\c&H00FFFFFF&} CAN
+Dialogue: 0,0:00:16.95,0:00:17.09,Default,,0,0,0,,{\an5\pos(540,1353)}AS YOU {\c&H0000E5FF&}CAN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:17.09,0:00:17.55,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SEE{\c&H00FFFFFF&} GUAPO RADIANT.
+Dialogue: 0,0:00:17.55,0:00:18.01,Default,,0,0,0,,{\an5\pos(540,1353)}SEE {\c&H0000E5FF&}GUAPO{\c&H00FFFFFF&} RADIANT.
+Dialogue: 0,0:00:18.01,0:00:18.65,Default,,0,0,0,,{\an5\pos(540,1353)}SEE GUAPO {\c&H0000E5FF&}RADIANT.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.03,0:00:19.19,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HE'S{\c&H00FFFFFF&} HE'S NOW
+Dialogue: 0,0:00:19.19,0:00:19.53,Default,,0,0,0,,{\an5\pos(540,1353)}HE'S {\c&H0000E5FF&}HE'S{\c&H00FFFFFF&} NOW
+Dialogue: 0,0:00:19.53,0:00:19.65,Default,,0,0,0,,{\an5\pos(540,1353)}HE'S HE'S {\c&H0000E5FF&}NOW{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.65,0:00:20.09,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}A{\c&H00FFFFFF&} E -DATOR
+Dialogue: 0,0:00:20.09,0:00:20.33,Default,,0,0,0,,{\an5\pos(540,1353)}A {\c&H0000E5FF&}E{\c&H00FFFFFF&} -DATOR
+Dialogue: 0,0:00:20.33,0:00:20.65,Default,,0,0,0,,{\an5\pos(540,1353)}A E {\c&H0000E5FF&}-DATOR{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.65,0:00:21.29,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SO{\c&H00FFFFFF&} HE'S UNRANKED
+Dialogue: 0,0:00:21.29,0:00:21.73,Default,,0,0,0,,{\an5\pos(540,1353)}SO {\c&H0000E5FF&}HE'S{\c&H00FFFFFF&} UNRANKED
+Dialogue: 0,0:00:21.73,0:00:22.35,Default,,0,0,0,,{\an5\pos(540,1353)}SO HE'S {\c&H0000E5FF&}UNRANKED{\c&H00FFFFFF&}
+Dialogue: 0,0:00:22.35,0:00:22.81,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SHYRO{\c&H00FFFFFF&} RADIANT A
+Dialogue: 0,0:00:22.81,0:00:23.33,Default,,0,0,0,,{\an5\pos(540,1353)}SHYRO {\c&H0000E5FF&}RADIANT{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:23.33,0:00:23.69,Default,,0,0,0,,{\an5\pos(540,1353)}SHYRO RADIANT {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:23.69,0:00:23.93,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SENATE{\c&H00FFFFFF&} ONE RIGHT
+Dialogue: 0,0:00:23.93,0:00:24.17,Default,,0,0,0,,{\an5\pos(540,1353)}SENATE {\c&H0000E5FF&}ONE{\c&H00FFFFFF&} RIGHT
+Dialogue: 0,0:00:24.17,0:00:24.41,Default,,0,0,0,,{\an5\pos(540,1353)}SENATE ONE {\c&H0000E5FF&}RIGHT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.41,0:00:24.61,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NOW{\c&H00FFFFFF&} KAEDE AND
+Dialogue: 0,0:00:24.61,0:00:24.97,Default,,0,0,0,,{\an5\pos(540,1353)}NOW {\c&H0000E5FF&}KAEDE{\c&H00FFFFFF&} AND
+Dialogue: 0,0:00:24.97,0:00:25.59,Default,,0,0,0,,{\an5\pos(540,1353)}NOW KAEDE {\c&H0000E5FF&}AND{\c&H00FFFFFF&}
+Dialogue: 0,0:00:25.59,0:00:25.81,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MODEL{\c&H00FFFFFF&} THREE. SHE'S
+Dialogue: 0,0:00:25.81,0:00:26.29,Default,,0,0,0,,{\an5\pos(540,1353)}MODEL {\c&H0000E5FF&}THREE.{\c&H00FFFFFF&} SHE'S
+Dialogue: 0,0:00:26.29,0:00:27.03,Default,,0,0,0,,{\an5\pos(540,1353)}MODEL THREE. {\c&H0000E5FF&}SHE'S{\c&H00FFFFFF&}
+Dialogue: 0,0:00:27.03,0:00:27.11,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}A{\c&H00FFFFFF&} SENATE TWO
+Dialogue: 0,0:00:27.11,0:00:27.31,Default,,0,0,0,,{\an5\pos(540,1353)}A {\c&H0000E5FF&}SENATE{\c&H00FFFFFF&} TWO
+Dialogue: 0,0:00:27.31,0:00:27.57,Default,,0,0,0,,{\an5\pos(540,1353)}A SENATE {\c&H0000E5FF&}TWO{\c&H00FFFFFF&}
+Dialogue: 0,0:00:27.57,0:00:27.75,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}RIGHT{\c&H00FFFFFF&} NOW DAMN,
+Dialogue: 0,0:00:27.75,0:00:28.13,Default,,0,0,0,,{\an5\pos(540,1353)}RIGHT {\c&H0000E5FF&}NOW{\c&H00FFFFFF&} DAMN,
+Dialogue: 0,0:00:28.13,0:00:28.83,Default,,0,0,0,,{\an5\pos(540,1353)}RIGHT NOW {\c&H0000E5FF&}DAMN,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.99,0:00:29.04,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}A{\c&H00FFFFFF&} LAZE, A
+Dialogue: 0,0:00:28.99,0:00:29.63,Default,,0,0,0,,{\an5\pos(540,1353)}A {\c&H0000E5FF&}LAZE,{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:29.63,0:00:29.68,Default,,0,0,0,,{\an5\pos(540,1353)}A LAZE, {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:29.63,0:00:29.89,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MORTAL{\c&H00FFFFFF&} THREE, CURRENTLY
+Dialogue: 0,0:00:29.89,0:00:30.89,Default,,0,0,0,,{\an5\pos(540,1353)}MORTAL {\c&H0000E5FF&}THREE,{\c&H00FFFFFF&} CURRENTLY
+Dialogue: 0,0:00:30.89,0:00:31.59,Default,,0,0,0,,{\an5\pos(540,1353)}MORTAL THREE, {\c&H0000E5FF&}CURRENTLY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:31.59,0:00:31.79,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}A{\c&H00FFFFFF&} MORTAL ONE.
+Dialogue: 0,0:00:31.79,0:00:32.03,Default,,0,0,0,,{\an5\pos(540,1353)}A {\c&H0000E5FF&}MORTAL{\c&H00FFFFFF&} ONE.
+Dialogue: 0,0:00:32.03,0:00:32.49,Default,,0,0,0,,{\an5\pos(540,1353)}A MORTAL {\c&H0000E5FF&}ONE.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:32.93,0:00:34.27,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}JEEZ!{\c&H00FFFFFF&} JEEZ, JEEZ,
+Dialogue: 0,0:00:34.27,0:00:34.81,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ! {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ,
+Dialogue: 0,0:00:34.81,0:00:35.13,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ! JEEZ, {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.25,0:00:35.55,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ, JEEZ,
+Dialogue: 0,0:00:35.55,0:00:35.67,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ,
+Dialogue: 0,0:00:35.67,0:00:36.11,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, JEEZ, {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:36.11,0:00:36.17,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ, JEEZ,
+Dialogue: 0,0:00:36.17,0:00:36.22,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ,
+Dialogue: 0,0:00:36.21,0:00:36.29,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, JEEZ, {\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:36.29,0:00:36.55,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}JEEZ,{\c&H00FFFFFF&} JEEZ! REDIFY
+Dialogue: 0,0:00:36.55,0:00:37.05,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, {\c&H0000E5FF&}JEEZ!{\c&H00FFFFFF&} REDIFY
+Dialogue: 0,0:00:37.05,0:00:37.57,Default,,0,0,0,,{\an5\pos(540,1353)}JEEZ, JEEZ! {\c&H0000E5FF&}REDIFY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:37.57,0:00:37.87,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WAS{\c&H00FFFFFF&} PEAK A
+Dialogue: 0,0:00:37.87,0:00:38.21,Default,,0,0,0,,{\an5\pos(540,1353)}WAS {\c&H0000E5FF&}PEAK{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:38.21,0:00:38.41,Default,,0,0,0,,{\an5\pos(540,1353)}WAS PEAK {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:38.41,0:00:38.65,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MORTAL{\c&H00FFFFFF&} THREE, THE
+Dialogue: 0,0:00:38.65,0:00:39.33,Default,,0,0,0,,{\an5\pos(540,1353)}MORTAL {\c&H0000E5FF&}THREE,{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:39.33,0:00:39.41,Default,,0,0,0,,{\an5\pos(540,1353)}MORTAL THREE, {\c&H0000E5FF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:39.41,0:00:39.75,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}F***?{\c&H00FFFFFF&}

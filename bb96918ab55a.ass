@@ -1,0 +1,124 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
+Style: Default,Anton,80,&H00FFFFFF,&H00000000,&H96000000,0,1,6,3,5,60,60,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.82,0:00:02.68,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DUDE{\c&H00FFFFFF&} F****** CRAZY
+Dialogue: 0,0:00:02.68,0:00:03.16,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE {\c&H0000E5FF&}F******{\c&H00FFFFFF&} CRAZY
+Dialogue: 0,0:00:03.16,0:00:03.64,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE F****** {\c&H0000E5FF&}CRAZY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.64,0:00:04.72,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NO{\c&H00FFFFFF&} SNAKE DRAFT.
+Dialogue: 0,0:00:04.72,0:00:05.12,Default,,0,0,0,,{\an5\pos(540,1353)}NO {\c&H0000E5FF&}SNAKE{\c&H00FFFFFF&} DRAFT.
+Dialogue: 0,0:00:05.12,0:00:05.38,Default,,0,0,0,,{\an5\pos(540,1353)}NO SNAKE {\c&H0000E5FF&}DRAFT.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.38,0:00:05.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NO,{\c&H00FFFFFF&} WE'RE NOT
+Dialogue: 0,0:00:05.78,0:00:06.00,Default,,0,0,0,,{\an5\pos(540,1353)}NO, {\c&H0000E5FF&}WE'RE{\c&H00FFFFFF&} NOT
+Dialogue: 0,0:00:06.00,0:00:06.10,Default,,0,0,0,,{\an5\pos(540,1353)}NO, WE'RE {\c&H0000E5FF&}NOT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.10,0:00:06.30,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DOING{\c&H00FFFFFF&} COLTON MADE
+Dialogue: 0,0:00:06.30,0:00:07.04,Default,,0,0,0,,{\an5\pos(540,1353)}DOING {\c&H0000E5FF&}COLTON{\c&H00FFFFFF&} MADE
+Dialogue: 0,0:00:07.04,0:00:07.24,Default,,0,0,0,,{\an5\pos(540,1353)}DOING COLTON {\c&H0000E5FF&}MADE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.24,0:00:07.56,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THAT.{\c&H00FFFFFF&} OH S***
+Dialogue: 0,0:00:07.56,0:00:07.88,Default,,0,0,0,,{\an5\pos(540,1353)}THAT. {\c&H0000E5FF&}OH{\c&H00FFFFFF&} S***
+Dialogue: 0,0:00:07.88,0:00:08.28,Default,,0,0,0,,{\an5\pos(540,1353)}THAT. OH {\c&H0000E5FF&}S***{\c&H00FFFFFF&}
+Dialogue: 0,0:00:08.28,0:00:08.84,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}OH,{\c&H00FFFFFF&} WE'RE GIVING
+Dialogue: 0,0:00:08.84,0:00:09.06,Default,,0,0,0,,{\an5\pos(540,1353)}OH, {\c&H0000E5FF&}WE'RE{\c&H00FFFFFF&} GIVING
+Dialogue: 0,0:00:09.06,0:00:09.30,Default,,0,0,0,,{\an5\pos(540,1353)}OH, WE'RE {\c&H0000E5FF&}GIVING{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.30,0:00:09.82,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}W'S{\c&H00FFFFFF&} TO SISSY
+Dialogue: 0,0:00:09.82,0:00:09.90,Default,,0,0,0,,{\an5\pos(540,1353)}W'S {\c&H0000E5FF&}TO{\c&H00FFFFFF&} SISSY
+Dialogue: 0,0:00:09.90,0:00:10.26,Default,,0,0,0,,{\an5\pos(540,1353)}W'S TO {\c&H0000E5FF&}SISSY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:10.26,0:00:10.50,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WHEN{\c&H00FFFFFF&} IT WASN'T
+Dialogue: 0,0:00:10.50,0:00:10.62,Default,,0,0,0,,{\an5\pos(540,1353)}WHEN {\c&H0000E5FF&}IT{\c&H00FFFFFF&} WASN'T
+Dialogue: 0,0:00:10.62,0:00:11.00,Default,,0,0,0,,{\an5\pos(540,1353)}WHEN IT {\c&H0000E5FF&}WASN'T{\c&H00FFFFFF&}
+Dialogue: 0,0:00:11.00,0:00:11.42,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SISSY.{\c&H00FFFFFF&} IT WAS
+Dialogue: 0,0:00:11.42,0:00:11.86,Default,,0,0,0,,{\an5\pos(540,1353)}SISSY. {\c&H0000E5FF&}IT{\c&H00FFFFFF&} WAS
+Dialogue: 0,0:00:11.86,0:00:12.00,Default,,0,0,0,,{\an5\pos(540,1353)}SISSY. IT {\c&H0000E5FF&}WAS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:12.00,0:00:12.34,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}COLTON{\c&H00FFFFFF&} BRO W
+Dialogue: 0,0:00:12.34,0:00:12.58,Default,,0,0,0,,{\an5\pos(540,1353)}COLTON {\c&H0000E5FF&}BRO{\c&H00FFFFFF&} W
+Dialogue: 0,0:00:12.58,0:00:12.98,Default,,0,0,0,,{\an5\pos(540,1353)}COLTON BRO {\c&H0000E5FF&}W{\c&H00FFFFFF&}
+Dialogue: 0,0:00:14.40,0:00:14.88,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}GREAT{\c&H00FFFFFF&} CODING FROM
+Dialogue: 0,0:00:14.88,0:00:15.36,Default,,0,0,0,,{\an5\pos(540,1353)}GREAT {\c&H0000E5FF&}CODING{\c&H00FFFFFF&} FROM
+Dialogue: 0,0:00:15.36,0:00:15.58,Default,,0,0,0,,{\an5\pos(540,1353)}GREAT CODING {\c&H0000E5FF&}FROM{\c&H00FFFFFF&}
+Dialogue: 0,0:00:15.58,0:00:16.62,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BROS{\c&H00FFFFFF&} FROM THE
+Dialogue: 0,0:00:16.62,0:00:17.10,Default,,0,0,0,,{\an5\pos(540,1353)}BROS {\c&H0000E5FF&}FROM{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:17.10,0:00:17.22,Default,,0,0,0,,{\an5\pos(540,1353)}BROS FROM {\c&H0000E5FF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:17.22,0:00:18.72,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BROSKI{\c&H00FFFFFF&} I'M DOWN
+Dialogue: 0,0:00:18.72,0:00:19.20,Default,,0,0,0,,{\an5\pos(540,1353)}BROSKI {\c&H0000E5FF&}I'M{\c&H00FFFFFF&} DOWN
+Dialogue: 0,0:00:19.20,0:00:19.30,Default,,0,0,0,,{\an5\pos(540,1353)}BROSKI I'M {\c&H0000E5FF&}DOWN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.30,0:00:19.48,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FOR{\c&H00FFFFFF&} THE W'S
+Dialogue: 0,0:00:19.48,0:00:19.62,Default,,0,0,0,,{\an5\pos(540,1353)}FOR {\c&H0000E5FF&}THE{\c&H00FFFFFF&} W'S
+Dialogue: 0,0:00:19.62,0:00:20.10,Default,,0,0,0,,{\an5\pos(540,1353)}FOR THE {\c&H0000E5FF&}W'S{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.10,0:00:20.24,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THE{\c&H00FFFFFF&} BROS STEALING
+Dialogue: 0,0:00:20.24,0:00:20.66,Default,,0,0,0,,{\an5\pos(540,1353)}THE {\c&H0000E5FF&}BROS{\c&H00FFFFFF&} STEALING
+Dialogue: 0,0:00:20.66,0:00:20.98,Default,,0,0,0,,{\an5\pos(540,1353)}THE BROS {\c&H0000E5FF&}STEALING{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.98,0:00:21.58,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DUBBIES{\c&H00FFFFFF&} W COLTON
+Dialogue: 0,0:00:21.58,0:00:22.16,Default,,0,0,0,,{\an5\pos(540,1353)}DUBBIES {\c&H0000E5FF&}W{\c&H00FFFFFF&} COLTON
+Dialogue: 0,0:00:22.16,0:00:22.58,Default,,0,0,0,,{\an5\pos(540,1353)}DUBBIES W {\c&H0000E5FF&}COLTON{\c&H00FFFFFF&}
+Dialogue: 0,0:00:22.58,0:00:23.16,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}YEAH,{\c&H00FFFFFF&} MAN. I
+Dialogue: 0,0:00:23.16,0:00:23.56,Default,,0,0,0,,{\an5\pos(540,1353)}YEAH, {\c&H0000E5FF&}MAN.{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:23.56,0:00:23.64,Default,,0,0,0,,{\an5\pos(540,1353)}YEAH, MAN. {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:23.64,0:00:23.90,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DON'T{\c&H00FFFFFF&} KNOW. I
+Dialogue: 0,0:00:23.90,0:00:24.22,Default,,0,0,0,,{\an5\pos(540,1353)}DON'T {\c&H0000E5FF&}KNOW.{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:24.22,0:00:24.27,Default,,0,0,0,,{\an5\pos(540,1353)}DON'T KNOW. {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.22,0:00:24.32,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THINK{\c&H00FFFFFF&} WAS TOLD
+Dialogue: 0,0:00:24.32,0:00:24.54,Default,,0,0,0,,{\an5\pos(540,1353)}THINK {\c&H0000E5FF&}WAS{\c&H00FFFFFF&} TOLD
+Dialogue: 0,0:00:24.54,0:00:24.80,Default,,0,0,0,,{\an5\pos(540,1353)}THINK WAS {\c&H0000E5FF&}TOLD{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.80,0:00:25.02,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}COOL{\c&H00FFFFFF&} TO MAKE
+Dialogue: 0,0:00:25.02,0:00:25.32,Default,,0,0,0,,{\an5\pos(540,1353)}COOL {\c&H0000E5FF&}TO{\c&H00FFFFFF&} MAKE
+Dialogue: 0,0:00:25.32,0:00:25.52,Default,,0,0,0,,{\an5\pos(540,1353)}COOL TO {\c&H0000E5FF&}MAKE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:25.52,0:00:25.66,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IT{\c&H00FFFFFF&} OR MAYBE
+Dialogue: 0,0:00:25.66,0:00:25.80,Default,,0,0,0,,{\an5\pos(540,1353)}IT {\c&H0000E5FF&}OR{\c&H00FFFFFF&} MAYBE
+Dialogue: 0,0:00:25.80,0:00:26.00,Default,,0,0,0,,{\an5\pos(540,1353)}IT OR {\c&H0000E5FF&}MAYBE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:26.00,0:00:26.38,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}COLTON{\c&H00FFFFFF&} DID IT
+Dialogue: 0,0:00:26.38,0:00:26.54,Default,,0,0,0,,{\an5\pos(540,1353)}COLTON {\c&H0000E5FF&}DID{\c&H00FFFFFF&} IT
+Dialogue: 0,0:00:26.54,0:00:26.66,Default,,0,0,0,,{\an5\pos(540,1353)}COLTON DID {\c&H0000E5FF&}IT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:26.66,0:00:26.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}ON{\c&H00FFFFFF&} HIS OWN
+Dialogue: 0,0:00:26.78,0:00:26.92,Default,,0,0,0,,{\an5\pos(540,1353)}ON {\c&H0000E5FF&}HIS{\c&H00FFFFFF&} OWN
+Dialogue: 0,0:00:26.92,0:00:27.10,Default,,0,0,0,,{\an5\pos(540,1353)}ON HIS {\c&H0000E5FF&}OWN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:27.10,0:00:27.30,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BUT{\c&H00FFFFFF&} THIS IS
+Dialogue: 0,0:00:27.30,0:00:27.96,Default,,0,0,0,,{\an5\pos(540,1353)}BUT {\c&H0000E5FF&}THIS{\c&H00FFFFFF&} IS
+Dialogue: 0,0:00:27.96,0:00:28.08,Default,,0,0,0,,{\an5\pos(540,1353)}BUT THIS {\c&H0000E5FF&}IS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.08,0:00:28.32,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FIRE{\c&H00FFFFFF&} MAN. THIS
+Dialogue: 0,0:00:28.32,0:00:28.76,Default,,0,0,0,,{\an5\pos(540,1353)}FIRE {\c&H0000E5FF&}MAN.{\c&H00FFFFFF&} THIS
+Dialogue: 0,0:00:28.76,0:00:29.16,Default,,0,0,0,,{\an5\pos(540,1353)}FIRE MAN. {\c&H0000E5FF&}THIS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:29.16,0:00:29.24,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IS{\c&H00FFFFFF&} SO F******
+Dialogue: 0,0:00:29.24,0:00:29.48,Default,,0,0,0,,{\an5\pos(540,1353)}IS {\c&H0000E5FF&}SO{\c&H00FFFFFF&} F******
+Dialogue: 0,0:00:29.48,0:00:29.80,Default,,0,0,0,,{\an5\pos(540,1353)}IS SO {\c&H0000E5FF&}F******{\c&H00FFFFFF&}
+Dialogue: 0,0:00:29.80,0:00:32.50,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}COOL{\c&H00FFFFFF&} UM, BUT
+Dialogue: 0,0:00:32.50,0:00:33.28,Default,,0,0,0,,{\an5\pos(540,1353)}COOL {\c&H0000E5FF&}UM,{\c&H00FFFFFF&} BUT
+Dialogue: 0,0:00:33.28,0:00:33.74,Default,,0,0,0,,{\an5\pos(540,1353)}COOL UM, {\c&H0000E5FF&}BUT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:33.74,0:00:34.14,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}YEAH,{\c&H00FFFFFF&} I THINK
+Dialogue: 0,0:00:34.14,0:00:34.48,Default,,0,0,0,,{\an5\pos(540,1353)}YEAH, {\c&H0000E5FF&}I{\c&H00FFFFFF&} THINK
+Dialogue: 0,0:00:34.48,0:00:34.66,Default,,0,0,0,,{\an5\pos(540,1353)}YEAH, I {\c&H0000E5FF&}THINK{\c&H00FFFFFF&}
+Dialogue: 0,0:00:34.66,0:00:34.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}I{\c&H00FFFFFF&} MADE IT
+Dialogue: 0,0:00:34.78,0:00:34.94,Default,,0,0,0,,{\an5\pos(540,1353)}I {\c&H0000E5FF&}MADE{\c&H00FFFFFF&} IT
+Dialogue: 0,0:00:34.94,0:00:35.04,Default,,0,0,0,,{\an5\pos(540,1353)}I MADE {\c&H0000E5FF&}IT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.04,0:00:35.24,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}AS{\c&H00FFFFFF&} FAIR AS
+Dialogue: 0,0:00:35.24,0:00:35.50,Default,,0,0,0,,{\an5\pos(540,1353)}AS {\c&H0000E5FF&}FAIR{\c&H00FFFFFF&} AS
+Dialogue: 0,0:00:35.50,0:00:35.74,Default,,0,0,0,,{\an5\pos(540,1353)}AS FAIR {\c&H0000E5FF&}AS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.74,0:00:36.22,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}POSSIBLE,{\c&H00FFFFFF&} ALL RIGHT?
+Dialogue: 0,0:00:36.22,0:00:36.86,Default,,0,0,0,,{\an5\pos(540,1353)}POSSIBLE, {\c&H0000E5FF&}ALL{\c&H00FFFFFF&} RIGHT?
+Dialogue: 0,0:00:36.86,0:00:37.08,Default,,0,0,0,,{\an5\pos(540,1353)}POSSIBLE, ALL {\c&H0000E5FF&}RIGHT?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:37.64,0:00:38.48,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}UM,{\c&H00FFFFFF&} YOU LOST
+Dialogue: 0,0:00:38.48,0:00:38.60,Default,,0,0,0,,{\an5\pos(540,1353)}UM, {\c&H0000E5FF&}YOU{\c&H00FFFFFF&} LOST
+Dialogue: 0,0:00:38.60,0:00:38.94,Default,,0,0,0,,{\an5\pos(540,1353)}UM, YOU {\c&H0000E5FF&}LOST{\c&H00FFFFFF&}
+Dialogue: 0,0:00:38.94,0:00:39.28,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THIS{\c&H00FFFFFF&} SILKY, BUT
+Dialogue: 0,0:00:39.28,0:00:40.48,Default,,0,0,0,,{\an5\pos(540,1353)}THIS {\c&H0000E5FF&}SILKY,{\c&H00FFFFFF&} BUT
+Dialogue: 0,0:00:40.48,0:00:40.68,Default,,0,0,0,,{\an5\pos(540,1353)}THIS SILKY, {\c&H0000E5FF&}BUT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:40.68,0:00:40.82,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}YOU{\c&H00FFFFFF&} THINK YOU'RE
+Dialogue: 0,0:00:40.82,0:00:41.12,Default,,0,0,0,,{\an5\pos(540,1353)}YOU {\c&H0000E5FF&}THINK{\c&H00FFFFFF&} YOU'RE
+Dialogue: 0,0:00:41.12,0:00:41.42,Default,,0,0,0,,{\an5\pos(540,1353)}YOU THINK {\c&H0000E5FF&}YOU'RE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:41.42,0:00:41.62,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}GONNA{\c&H00FFFFFF&} WIN. YO,
+Dialogue: 0,0:00:41.62,0:00:43.28,Default,,0,0,0,,{\an5\pos(540,1353)}GONNA {\c&H0000E5FF&}WIN.{\c&H00FFFFFF&} YO,
+Dialogue: 0,0:00:43.28,0:00:43.88,Default,,0,0,0,,{\an5\pos(540,1353)}GONNA WIN. {\c&H0000E5FF&}YO,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:43.98,0:00:44.03,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DO{\c&H00FFFFFF&} YOU UNDERSTAND?
+Dialogue: 0,0:00:43.98,0:00:44.08,Default,,0,0,0,,{\an5\pos(540,1353)}DO {\c&H0000E5FF&}YOU{\c&H00FFFFFF&} UNDERSTAND?
+Dialogue: 0,0:00:44.08,0:00:44.60,Default,,0,0,0,,{\an5\pos(540,1353)}DO YOU {\c&H0000E5FF&}UNDERSTAND?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:47.20,0:00:47.80,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SEVEN{\c&H00FFFFFF&} KILL LEAD,
+Dialogue: 0,0:00:47.80,0:00:48.26,Default,,0,0,0,,{\an5\pos(540,1353)}SEVEN {\c&H0000E5FF&}KILL{\c&H00FFFFFF&} LEAD,
+Dialogue: 0,0:00:48.26,0:00:48.80,Default,,0,0,0,,{\an5\pos(540,1353)}SEVEN KILL {\c&H0000E5FF&}LEAD,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:49.22,0:00:49.38,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}RIGHT?{\c&H00FFFFFF&}

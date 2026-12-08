@@ -1,0 +1,45 @@
+{
+ "id": "url:v2944714058@212",
+ "url": "https://www.twitch.tv/videos/2944714058",
+ "title": "\ud83d\udd34BIGGEST VAL CREATOR TOURNAMENT\ud83d\udd34GAME DAY\ud83d\udd34TIME TO WIN\ud83d\udd34BACK TO MY ROOTS\ud83d\udd34",
+ "who": "jasontheween",
+ "views": 941160,
+ "section": [
+  212,
+  260
+ ],
+ "score": 71,
+ "parts": {
+  "hook": 9.7,
+  "value": 5.4,
+  "emotion": 17.2,
+  "standalone": 10.0,
+  "retention": 9.6,
+  "share": 14.0,
+  "campaign": 5.0
+ },
+ "penalties": {},
+ "evidence": {
+  "hook": "opens: \"Honestly, I'm a sleeper pick y 'all now.\"",
+  "value": "2.7 words/s",
+  "emotion": "peak +12 dB vs typical, jump +6 dB vs previous 10 s",
+  "standalone": "starts clean, ends on a full stop",
+  "retention": "46s (category sweet spot 15-50s), longest pause 1.6s, 0 scene changes",
+  "share": "flat ending, pause before the payoff",
+  "campaign": "no keywords set"
+ },
+ "confidence": "high",
+ "basis": "rule-based",
+ "reason": "gaming: strongest on standalone and emotion",
+ "hook": "Honestly, I'm a sleeper pick y 'all now.",
+ "category": "gaming",
+ "layout": "fit",
+ "cam": [
+  974,
+  134,
+  238,
+  184
+ ],
+ "motion": 9.221543121319849,
+ "post_caption": "Honestly, I'm a sleeper pick, y 'all.\n\n#test"
+}

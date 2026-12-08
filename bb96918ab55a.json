@@ -1,0 +1,45 @@
+{
+ "id": "url:v2944714058@289",
+ "url": "https://www.twitch.tv/videos/2944714058",
+ "title": "\ud83d\udd34BIGGEST VAL CREATOR TOURNAMENT\ud83d\udd34GAME DAY\ud83d\udd34TIME TO WIN\ud83d\udd34BACK TO MY ROOTS\ud83d\udd34",
+ "who": "jasontheween",
+ "views": 941160,
+ "section": [
+  289,
+  340
+ ],
+ "score": 79,
+ "parts": {
+  "hook": 9.7,
+  "value": 4.5,
+  "emotion": 20.0,
+  "standalone": 10.0,
+  "retention": 9.4,
+  "share": 20.0,
+  "campaign": 5.0
+ },
+ "penalties": {},
+ "evidence": {
+  "hook": "opens: 'dude Fuck it crazy No snake draft.'",
+  "value": "2.2 words/s",
+  "emotion": "peak +12 dB vs typical, jump +15 dB vs previous 10 s",
+  "standalone": "starts clean, ends on a full stop",
+  "retention": "48s (category sweet spot 15-50s), longest pause 2.1s, 1 scene changes",
+  "share": "ends on !/?, pause before the payoff",
+  "campaign": "no keywords set"
+ },
+ "confidence": "high",
+ "basis": "rule-based",
+ "reason": "gaming: strongest on emotion and standalone",
+ "hook": "dude Fuck it crazy No snake draft.",
+ "category": "gaming",
+ "layout": "fit",
+ "cam": [
+  1356,
+  546,
+  180,
+  132
+ ],
+ "motion": 2.609390489013777,
+ "post_caption": "Yo, do you understand?\n\n#test"
+}

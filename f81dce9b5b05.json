@@ -1,0 +1,45 @@
+{
+ "id": "url:v2944714058@595",
+ "url": "https://www.twitch.tv/videos/2944714058",
+ "title": "\ud83d\udd34BIGGEST VAL CREATOR TOURNAMENT\ud83d\udd34GAME DAY\ud83d\udd34TIME TO WIN\ud83d\udd34BACK TO MY ROOTS\ud83d\udd34",
+ "who": "jasontheween",
+ "views": 941160,
+ "section": [
+  595,
+  635
+ ],
+ "score": 72,
+ "parts": {
+  "hook": 9.7,
+  "value": 6.1,
+  "emotion": 18.5,
+  "standalone": 10.0,
+  "retention": 8.8,
+  "share": 14.0,
+  "campaign": 5.0
+ },
+ "penalties": {},
+ "evidence": {
+  "hook": "opens: 'You know what I mean?'",
+  "value": "2.1 words/s, question answered",
+  "emotion": "peak +13 dB vs typical, jump +5 dB vs previous 10 s",
+  "standalone": "starts clean, ends on a full stop",
+  "retention": "38s (category sweet spot 15-50s), longest pause 2.2s, 0 scene changes",
+  "share": "ends on !/?, pause before the payoff",
+  "campaign": "no keywords set"
+ },
+ "confidence": "high",
+ "basis": "rule-based",
+ "reason": "gaming: strongest on standalone and emotion",
+ "hook": "You know what I mean?",
+ "category": "gaming",
+ "layout": "fit",
+ "cam": [
+  1396,
+  0,
+  524,
+  290
+ ],
+ "motion": 1.386031202514519,
+ "post_caption": "Fun, you know what I mean?\n\n#test"
+}

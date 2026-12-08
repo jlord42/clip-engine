@@ -1,0 +1,63 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
+Style: Default,Anton,80,&H00FFFFFF,&H00000000,&H96000000,0,1,6,3,5,60,60,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.74,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}OKAY,{\c&H00FFFFFF&} NOW AFTER
+Dialogue: 0,0:00:00.74,0:00:01.12,Default,,0,0,0,,{\an5\pos(540,1353)}OKAY, {\c&H0000E5FF&}NOW{\c&H00FFFFFF&} AFTER
+Dialogue: 0,0:00:01.12,0:00:01.58,Default,,0,0,0,,{\an5\pos(540,1353)}OKAY, NOW {\c&H0000E5FF&}AFTER{\c&H00FFFFFF&}
+Dialogue: 0,0:00:01.58,0:00:02.00,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FURTHER{\c&H00FFFFFF&} RESEARCH, YOU
+Dialogue: 0,0:00:02.00,0:00:03.20,Default,,0,0,0,,{\an5\pos(540,1353)}FURTHER {\c&H0000E5FF&}RESEARCH,{\c&H00FFFFFF&} YOU
+Dialogue: 0,0:00:03.20,0:00:04.16,Default,,0,0,0,,{\an5\pos(540,1353)}FURTHER RESEARCH, {\c&H0000E5FF&}YOU{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.16,0:00:04.28,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}KNOW{\c&H00FFFFFF&} WHAT I
+Dialogue: 0,0:00:04.28,0:00:04.40,Default,,0,0,0,,{\an5\pos(540,1353)}KNOW {\c&H0000E5FF&}WHAT{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:04.40,0:00:04.45,Default,,0,0,0,,{\an5\pos(540,1353)}KNOW WHAT {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.40,0:00:04.90,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MEAN?{\c&H00FFFFFF&} THESE ARE
+Dialogue: 0,0:00:04.90,0:00:05.16,Default,,0,0,0,,{\an5\pos(540,1353)}MEAN? {\c&H0000E5FF&}THESE{\c&H00FFFFFF&} ARE
+Dialogue: 0,0:00:05.16,0:00:05.58,Default,,0,0,0,,{\an5\pos(540,1353)}MEAN? THESE {\c&H0000E5FF&}ARE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.58,0:00:05.80,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THE{\c&H00FFFFFF&} CAPTAINS. WAIT,
+Dialogue: 0,0:00:05.80,0:00:06.58,Default,,0,0,0,,{\an5\pos(540,1353)}THE {\c&H0000E5FF&}CAPTAINS.{\c&H00FFFFFF&} WAIT,
+Dialogue: 0,0:00:06.58,0:00:06.72,Default,,0,0,0,,{\an5\pos(540,1353)}THE CAPTAINS. {\c&H0000E5FF&}WAIT,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.20,0:00:07.48,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WAIT,{\c&H00FFFFFF&} WAIT, 60,
+Dialogue: 0,0:00:07.48,0:00:08.00,Default,,0,0,0,,{\an5\pos(540,1353)}WAIT, {\c&H0000E5FF&}WAIT,{\c&H00FFFFFF&} 60,
+Dialogue: 0,0:00:08.00,0:00:08.05,Default,,0,0,0,,{\an5\pos(540,1353)}WAIT, WAIT, {\c&H0000E5FF&}60,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:08.78,0:00:09.44,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SISSY,{\c&H00FFFFFF&} COULD YOU
+Dialogue: 0,0:00:09.44,0:00:09.52,Default,,0,0,0,,{\an5\pos(540,1353)}SISSY, {\c&H0000E5FF&}COULD{\c&H00FFFFFF&} YOU
+Dialogue: 0,0:00:09.52,0:00:09.70,Default,,0,0,0,,{\an5\pos(540,1353)}SISSY, COULD {\c&H0000E5FF&}YOU{\c&H00FFFFFF&}
+Dialogue: 0,0:00:09.70,0:00:10.16,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}LEAK{\c&H00FFFFFF&} ME THE
+Dialogue: 0,0:00:10.16,0:00:10.46,Default,,0,0,0,,{\an5\pos(540,1353)}LEAK {\c&H0000E5FF&}ME{\c&H00FFFFFF&} THE
+Dialogue: 0,0:00:10.46,0:00:10.64,Default,,0,0,0,,{\an5\pos(540,1353)}LEAK ME {\c&H0000E5FF&}THE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:10.64,0:00:11.46,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THING?{\c&H00FFFFFF&} THE WEBSITE,
+Dialogue: 0,0:00:11.46,0:00:11.62,Default,,0,0,0,,{\an5\pos(540,1353)}THING? {\c&H0000E5FF&}THE{\c&H00FFFFFF&} WEBSITE,
+Dialogue: 0,0:00:11.62,0:00:11.98,Default,,0,0,0,,{\an5\pos(540,1353)}THING? THE {\c&H0000E5FF&}WEBSITE,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:12.12,0:00:12.24,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}I{\c&H00FFFFFF&} DON'T KNOW
+Dialogue: 0,0:00:12.24,0:00:12.34,Default,,0,0,0,,{\an5\pos(540,1353)}I {\c&H0000E5FF&}DON'T{\c&H00FFFFFF&} KNOW
+Dialogue: 0,0:00:12.34,0:00:12.48,Default,,0,0,0,,{\an5\pos(540,1353)}I DON'T {\c&H0000E5FF&}KNOW{\c&H00FFFFFF&}
+Dialogue: 0,0:00:12.48,0:00:12.64,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IF{\c&H00FFFFFF&} YOU FIXED
+Dialogue: 0,0:00:12.64,0:00:12.76,Default,,0,0,0,,{\an5\pos(540,1353)}IF {\c&H0000E5FF&}YOU{\c&H00FFFFFF&} FIXED
+Dialogue: 0,0:00:12.76,0:00:13.24,Default,,0,0,0,,{\an5\pos(540,1353)}IF YOU {\c&H0000E5FF&}FIXED{\c&H00FFFFFF&}
+Dialogue: 0,0:00:13.24,0:00:14.14,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IT,{\c&H00FFFFFF&} OR LIKE,
+Dialogue: 0,0:00:14.14,0:00:14.42,Default,,0,0,0,,{\an5\pos(540,1353)}IT, {\c&H0000E5FF&}OR{\c&H00FFFFFF&} LIKE,
+Dialogue: 0,0:00:14.42,0:00:14.68,Default,,0,0,0,,{\an5\pos(540,1353)}IT, OR {\c&H0000E5FF&}LIKE,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:14.88,0:00:16.30,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}UPDATED{\c&H00FFFFFF&} IT? BRO,
+Dialogue: 0,0:00:16.30,0:00:19.57,Default,,0,0,0,,{\an5\pos(540,1353)}UPDATED {\c&H0000E5FF&}IT?{\c&H00FFFFFF&} BRO,
+Dialogue: 0,0:00:19.57,0:00:20.09,Default,,0,0,0,,{\an5\pos(540,1353)}UPDATED IT? {\c&H0000E5FF&}BRO,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.19,0:00:20.29,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THIS{\c&H00FFFFFF&} IS INSANE,
+Dialogue: 0,0:00:20.29,0:00:20.39,Default,,0,0,0,,{\an5\pos(540,1353)}THIS {\c&H0000E5FF&}IS{\c&H00FFFFFF&} INSANE,
+Dialogue: 0,0:00:20.39,0:00:20.85,Default,,0,0,0,,{\an5\pos(540,1353)}THIS IS {\c&H0000E5FF&}INSANE,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:21.07,0:00:21.79,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}DUDE.{\c&H00FFFFFF&} DUDE, THIS
+Dialogue: 0,0:00:21.79,0:00:22.11,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE. {\c&H0000E5FF&}DUDE,{\c&H00FFFFFF&} THIS
+Dialogue: 0,0:00:22.11,0:00:22.16,Default,,0,0,0,,{\an5\pos(540,1353)}DUDE. DUDE, {\c&H0000E5FF&}THIS{\c&H00FFFFFF&}
+Dialogue: 0,0:00:22.15,0:00:22.27,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IS{\c&H00FFFFFF&} INSANE, BRO.
+Dialogue: 0,0:00:22.27,0:00:23.19,Default,,0,0,0,,{\an5\pos(540,1353)}IS {\c&H0000E5FF&}INSANE,{\c&H00FFFFFF&} BRO.
+Dialogue: 0,0:00:23.19,0:00:23.39,Default,,0,0,0,,{\an5\pos(540,1353)}IS INSANE, {\c&H0000E5FF&}BRO.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.77,0:00:25.31,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WHAT{\c&H00FFFFFF&} THE F***?
+Dialogue: 0,0:00:25.31,0:00:25.59,Default,,0,0,0,,{\an5\pos(540,1353)}WHAT {\c&H0000E5FF&}THE{\c&H00FFFFFF&} F***?
+Dialogue: 0,0:00:25.59,0:00:26.01,Default,,0,0,0,,{\an5\pos(540,1353)}WHAT THE {\c&H0000E5FF&}F***?{\c&H00FFFFFF&}

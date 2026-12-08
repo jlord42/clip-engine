@@ -1,0 +1,45 @@
+{
+ "id": "url:v2944714058@259",
+ "url": "https://www.twitch.tv/videos/2944714058",
+ "title": "\ud83d\udd34BIGGEST VAL CREATOR TOURNAMENT\ud83d\udd34GAME DAY\ud83d\udd34TIME TO WIN\ud83d\udd34BACK TO MY ROOTS\ud83d\udd34",
+ "who": "jasontheween",
+ "views": 941160,
+ "section": [
+  259,
+  286
+ ],
+ "score": 72,
+ "parts": {
+  "hook": 9.7,
+  "value": 5.9,
+  "emotion": 12.2,
+  "standalone": 10.0,
+  "retention": 9.5,
+  "share": 20.0,
+  "campaign": 5.0
+ },
+ "penalties": {},
+ "evidence": {
+  "hook": "opens: 'Now after further research, you know what I mean?'",
+  "value": "1.9 words/s, question answered",
+  "emotion": "peak +10 dB vs typical, jump +1 dB vs previous 10 s",
+  "standalone": "starts clean, ends on a full stop",
+  "retention": "25s (category sweet spot 15-50s), longest pause 2.4s, 1 scene changes",
+  "share": "ends on !/?, pause before the payoff",
+  "campaign": "no keywords set"
+ },
+ "confidence": "high",
+ "basis": "rule-based",
+ "reason": "gaming: strongest on standalone and share",
+ "hook": "Now after further research, you know what I mean?",
+ "category": "gaming",
+ "layout": "fit",
+ "cam": [
+  978,
+  134,
+  234,
+  180
+ ],
+ "motion": 14.458005985783764,
+ "post_caption": "Okay, now after further research, you know what I mean?\n\n#test"
+}

@@ -1,0 +1,137 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
+Style: Default,Anton,80,&H00FFFFFF,&H00000000,&H96000000,0,1,6,3,5,60,60,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.16,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IT'S{\c&H00FFFFFF&} TIME, BRO.
+Dialogue: 0,0:00:00.16,0:00:00.46,Default,,0,0,0,,{\an5\pos(540,1353)}IT'S {\c&H0000E5FF&}TIME,{\c&H00FFFFFF&} BRO.
+Dialogue: 0,0:00:00.46,0:00:00.56,Default,,0,0,0,,{\an5\pos(540,1353)}IT'S TIME, {\c&H0000E5FF&}BRO.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:01.02,0:00:01.82,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HONESTLY,{\c&H00FFFFFF&} I'M A
+Dialogue: 0,0:00:01.82,0:00:02.14,Default,,0,0,0,,{\an5\pos(540,1353)}HONESTLY, {\c&H0000E5FF&}I'M{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:02.14,0:00:02.20,Default,,0,0,0,,{\an5\pos(540,1353)}HONESTLY, I'M {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:02.20,0:00:02.60,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}SLEEPER{\c&H00FFFFFF&} PICK, Y
+Dialogue: 0,0:00:02.60,0:00:02.92,Default,,0,0,0,,{\an5\pos(540,1353)}SLEEPER {\c&H0000E5FF&}PICK,{\c&H00FFFFFF&} Y
+Dialogue: 0,0:00:02.92,0:00:03.10,Default,,0,0,0,,{\an5\pos(540,1353)}SLEEPER PICK, {\c&H0000E5FF&}Y{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.10,0:00:03.60,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}'ALL.{\c&H00FFFFFF&} NOW, OBVIOUSLY,
+Dialogue: 0,0:00:03.60,0:00:03.98,Default,,0,0,0,,{\an5\pos(540,1353)}'ALL. {\c&H0000E5FF&}NOW,{\c&H00FFFFFF&} OBVIOUSLY,
+Dialogue: 0,0:00:03.98,0:00:04.22,Default,,0,0,0,,{\an5\pos(540,1353)}'ALL. NOW, {\c&H0000E5FF&}OBVIOUSLY,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.44,0:00:04.52,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}I'M{\c&H00FFFFFF&} NOT CAPTAINING
+Dialogue: 0,0:00:04.52,0:00:04.64,Default,,0,0,0,,{\an5\pos(540,1353)}I'M {\c&H0000E5FF&}NOT{\c&H00FFFFFF&} CAPTAINING
+Dialogue: 0,0:00:04.64,0:00:05.14,Default,,0,0,0,,{\an5\pos(540,1353)}I'M NOT {\c&H0000E5FF&}CAPTAINING{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.14,0:00:05.36,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MY{\c&H00FFFFFF&} OWN F******
+Dialogue: 0,0:00:05.36,0:00:05.56,Default,,0,0,0,,{\an5\pos(540,1353)}MY {\c&H0000E5FF&}OWN{\c&H00FFFFFF&} F******
+Dialogue: 0,0:00:05.56,0:00:05.80,Default,,0,0,0,,{\an5\pos(540,1353)}MY OWN {\c&H0000E5FF&}F******{\c&H00FFFFFF&}
+Dialogue: 0,0:00:05.80,0:00:06.04,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}TOURNAMENT{\c&H00FFFFFF&} BECAUSE I'M
+Dialogue: 0,0:00:06.04,0:00:06.36,Default,,0,0,0,,{\an5\pos(540,1353)}TOURNAMENT {\c&H0000E5FF&}BECAUSE{\c&H00FFFFFF&} I'M
+Dialogue: 0,0:00:06.36,0:00:06.62,Default,,0,0,0,,{\an5\pos(540,1353)}TOURNAMENT BECAUSE {\c&H0000E5FF&}I'M{\c&H00FFFFFF&}
+Dialogue: 0,0:00:06.62,0:00:06.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NOT{\c&H00FFFFFF&} RADIANT, BUT
+Dialogue: 0,0:00:06.78,0:00:07.36,Default,,0,0,0,,{\an5\pos(540,1353)}NOT {\c&H0000E5FF&}RADIANT,{\c&H00FFFFFF&} BUT
+Dialogue: 0,0:00:07.36,0:00:07.80,Default,,0,0,0,,{\an5\pos(540,1353)}NOT RADIANT, {\c&H0000E5FF&}BUT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:07.80,0:00:09.98,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}QUICK{\c&H00FFFFFF&} LITTLE UPDATE
+Dialogue: 0,0:00:09.98,0:00:10.20,Default,,0,0,0,,{\an5\pos(540,1353)}QUICK {\c&H0000E5FF&}LITTLE{\c&H00FFFFFF&} UPDATE
+Dialogue: 0,0:00:10.20,0:00:10.58,Default,,0,0,0,,{\an5\pos(540,1353)}QUICK LITTLE {\c&H0000E5FF&}UPDATE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:10.58,0:00:10.86,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FOR{\c&H00FFFFFF&} THE TOURNAMENT.
+Dialogue: 0,0:00:10.86,0:00:10.98,Default,,0,0,0,,{\an5\pos(540,1353)}FOR {\c&H0000E5FF&}THE{\c&H00FFFFFF&} TOURNAMENT.
+Dialogue: 0,0:00:10.98,0:00:11.40,Default,,0,0,0,,{\an5\pos(540,1353)}FOR THE {\c&H0000E5FF&}TOURNAMENT.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:12.34,0:00:12.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}LAST{\c&H00FFFFFF&} NIGHT, I
+Dialogue: 0,0:00:12.78,0:00:13.12,Default,,0,0,0,,{\an5\pos(540,1353)}LAST {\c&H0000E5FF&}NIGHT,{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:13.12,0:00:13.40,Default,,0,0,0,,{\an5\pos(540,1353)}LAST NIGHT, {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:13.40,0:00:13.86,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HOPPED{\c&H00FFFFFF&} IN A
+Dialogue: 0,0:00:13.86,0:00:13.92,Default,,0,0,0,,{\an5\pos(540,1353)}HOPPED {\c&H0000E5FF&}IN{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:13.92,0:00:14.06,Default,,0,0,0,,{\an5\pos(540,1353)}HOPPED IN {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:14.06,0:00:14.30,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}CALL{\c&H00FFFFFF&} WITH PRAUD
+Dialogue: 0,0:00:14.30,0:00:14.64,Default,,0,0,0,,{\an5\pos(540,1353)}CALL {\c&H0000E5FF&}WITH{\c&H00FFFFFF&} PRAUD
+Dialogue: 0,0:00:14.64,0:00:15.32,Default,,0,0,0,,{\an5\pos(540,1353)}CALL WITH {\c&H0000E5FF&}PRAUD{\c&H00FFFFFF&}
+Dialogue: 0,0:00:15.32,0:00:15.66,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FOR{\c&H00FFFFFF&} LIKE 30
+Dialogue: 0,0:00:15.66,0:00:15.88,Default,,0,0,0,,{\an5\pos(540,1353)}FOR {\c&H0000E5FF&}LIKE{\c&H00FFFFFF&} 30
+Dialogue: 0,0:00:15.88,0:00:16.78,Default,,0,0,0,,{\an5\pos(540,1353)}FOR LIKE {\c&H0000E5FF&}30{\c&H00FFFFFF&}
+Dialogue: 0,0:00:16.78,0:00:17.16,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}MINUTES{\c&H00FFFFFF&} TO AN
+Dialogue: 0,0:00:17.16,0:00:17.46,Default,,0,0,0,,{\an5\pos(540,1353)}MINUTES {\c&H0000E5FF&}TO{\c&H00FFFFFF&} AN
+Dialogue: 0,0:00:17.46,0:00:17.64,Default,,0,0,0,,{\an5\pos(540,1353)}MINUTES TO {\c&H0000E5FF&}AN{\c&H00FFFFFF&}
+Dialogue: 0,0:00:17.64,0:00:18.02,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HOUR{\c&H00FFFFFF&} AND I
+Dialogue: 0,0:00:18.02,0:00:18.36,Default,,0,0,0,,{\an5\pos(540,1353)}HOUR {\c&H0000E5FF&}AND{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:18.36,0:00:18.56,Default,,0,0,0,,{\an5\pos(540,1353)}HOUR AND {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:18.56,0:00:18.70,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WAS{\c&H00FFFFFF&} JUST SOARING
+Dialogue: 0,0:00:18.70,0:00:18.82,Default,,0,0,0,,{\an5\pos(540,1353)}WAS {\c&H0000E5FF&}JUST{\c&H00FFFFFF&} SOARING
+Dialogue: 0,0:00:18.82,0:00:19.18,Default,,0,0,0,,{\an5\pos(540,1353)}WAS JUST {\c&H0000E5FF&}SOARING{\c&H00FFFFFF&}
+Dialogue: 0,0:00:19.18,0:00:19.42,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NOW{\c&H00FFFFFF&} BECAUSE I
+Dialogue: 0,0:00:19.42,0:00:19.90,Default,,0,0,0,,{\an5\pos(540,1353)}NOW {\c&H0000E5FF&}BECAUSE{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:19.90,0:00:20.08,Default,,0,0,0,,{\an5\pos(540,1353)}NOW BECAUSE {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.08,0:00:20.26,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}WANT{\c&H00FFFFFF&} THIS TO
+Dialogue: 0,0:00:20.26,0:00:20.44,Default,,0,0,0,,{\an5\pos(540,1353)}WANT {\c&H0000E5FF&}THIS{\c&H00FFFFFF&} TO
+Dialogue: 0,0:00:20.44,0:00:20.60,Default,,0,0,0,,{\an5\pos(540,1353)}WANT THIS {\c&H0000E5FF&}TO{\c&H00FFFFFF&}
+Dialogue: 0,0:00:20.60,0:00:20.78,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BE{\c&H00FFFFFF&} A VERY
+Dialogue: 0,0:00:20.78,0:00:20.92,Default,,0,0,0,,{\an5\pos(540,1353)}BE {\c&H0000E5FF&}A{\c&H00FFFFFF&} VERY
+Dialogue: 0,0:00:20.92,0:00:21.44,Default,,0,0,0,,{\an5\pos(540,1353)}BE A {\c&H0000E5FF&}VERY{\c&H00FFFFFF&}
+Dialogue: 0,0:00:21.44,0:00:21.98,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}FAIR{\c&H00FFFFFF&} TOURNAMENT, OKAY?
+Dialogue: 0,0:00:21.98,0:00:23.10,Default,,0,0,0,,{\an5\pos(540,1353)}FAIR {\c&H0000E5FF&}TOURNAMENT,{\c&H00FFFFFF&} OKAY?
+Dialogue: 0,0:00:23.10,0:00:23.62,Default,,0,0,0,,{\an5\pos(540,1353)}FAIR TOURNAMENT, {\c&H0000E5FF&}OKAY?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:24.22,0:00:24.42,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}NOT{\c&H00FFFFFF&} ON SOME
+Dialogue: 0,0:00:24.42,0:00:24.96,Default,,0,0,0,,{\an5\pos(540,1353)}NOT {\c&H0000E5FF&}ON{\c&H00FFFFFF&} SOME
+Dialogue: 0,0:00:24.96,0:00:25.16,Default,,0,0,0,,{\an5\pos(540,1353)}NOT ON {\c&H0000E5FF&}SOME{\c&H00FFFFFF&}
+Dialogue: 0,0:00:25.16,0:00:25.62,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}JINXY{\c&H00FFFFFF&} S*** WHERE
+Dialogue: 0,0:00:25.62,0:00:25.86,Default,,0,0,0,,{\an5\pos(540,1353)}JINXY {\c&H0000E5FF&}S***{\c&H00FFFFFF&} WHERE
+Dialogue: 0,0:00:25.86,0:00:26.14,Default,,0,0,0,,{\an5\pos(540,1353)}JINXY S*** {\c&H0000E5FF&}WHERE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:26.14,0:00:26.62,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}ONE{\c&H00FFFFFF&} TEAM'S JUST
+Dialogue: 0,0:00:26.62,0:00:26.96,Default,,0,0,0,,{\an5\pos(540,1353)}ONE {\c&H0000E5FF&}TEAM'S{\c&H00FFFFFF&} JUST
+Dialogue: 0,0:00:26.96,0:00:27.08,Default,,0,0,0,,{\an5\pos(540,1353)}ONE TEAM'S {\c&H0000E5FF&}JUST{\c&H00FFFFFF&}
+Dialogue: 0,0:00:27.08,0:00:27.42,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}F******{\c&H00FFFFFF&} OPIA S***,
+Dialogue: 0,0:00:27.42,0:00:28.00,Default,,0,0,0,,{\an5\pos(540,1353)}F****** {\c&H0000E5FF&}OPIA{\c&H00FFFFFF&} S***,
+Dialogue: 0,0:00:28.00,0:00:28.28,Default,,0,0,0,,{\an5\pos(540,1353)}F****** OPIA {\c&H0000E5FF&}S***,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:28.32,0:00:28.94,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}YOU{\c&H00FFFFFF&} KNOW, IT'S
+Dialogue: 0,0:00:28.94,0:00:29.34,Default,,0,0,0,,{\an5\pos(540,1353)}YOU {\c&H0000E5FF&}KNOW,{\c&H00FFFFFF&} IT'S
+Dialogue: 0,0:00:29.34,0:00:29.48,Default,,0,0,0,,{\an5\pos(540,1353)}YOU KNOW, {\c&H0000E5FF&}IT'S{\c&H00FFFFFF&}
+Dialogue: 0,0:00:29.48,0:00:29.70,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HARD{\c&H00FFFFFF&} AS F***.
+Dialogue: 0,0:00:29.70,0:00:29.90,Default,,0,0,0,,{\an5\pos(540,1353)}HARD {\c&H0000E5FF&}AS{\c&H00FFFFFF&} F***.
+Dialogue: 0,0:00:29.90,0:00:30.10,Default,,0,0,0,,{\an5\pos(540,1353)}HARD AS {\c&H0000E5FF&}F***.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:30.34,0:00:30.66,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IT'S{\c&H00FFFFFF&} HARD. IT'S
+Dialogue: 0,0:00:30.66,0:00:31.00,Default,,0,0,0,,{\an5\pos(540,1353)}IT'S {\c&H0000E5FF&}HARD.{\c&H00FFFFFF&} IT'S
+Dialogue: 0,0:00:31.00,0:00:31.26,Default,,0,0,0,,{\an5\pos(540,1353)}IT'S HARD. {\c&H0000E5FF&}IT'S{\c&H00FFFFFF&}
+Dialogue: 0,0:00:31.26,0:00:31.70,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HARD.{\c&H00FFFFFF&} IT'S F***
+Dialogue: 0,0:00:31.70,0:00:32.16,Default,,0,0,0,,{\an5\pos(540,1353)}HARD. {\c&H0000E5FF&}IT'S{\c&H00FFFFFF&} F***
+Dialogue: 0,0:00:32.16,0:00:32.56,Default,,0,0,0,,{\an5\pos(540,1353)}HARD. IT'S {\c&H0000E5FF&}F***{\c&H00FFFFFF&}
+Dialogue: 0,0:00:32.56,0:00:32.86,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}TO{\c&H00FFFFFF&} DO. I
+Dialogue: 0,0:00:32.86,0:00:33.78,Default,,0,0,0,,{\an5\pos(540,1353)}TO {\c&H0000E5FF&}DO.{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:33.78,0:00:33.83,Default,,0,0,0,,{\an5\pos(540,1353)}TO DO. {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:33.80,0:00:33.94,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}HAD{\c&H00FFFFFF&} TO BOO
+Dialogue: 0,0:00:33.94,0:00:34.02,Default,,0,0,0,,{\an5\pos(540,1353)}HAD {\c&H0000E5FF&}TO{\c&H00FFFFFF&} BOO
+Dialogue: 0,0:00:34.02,0:00:34.22,Default,,0,0,0,,{\an5\pos(540,1353)}HAD TO {\c&H0000E5FF&}BOO{\c&H00FFFFFF&}
+Dialogue: 0,0:00:34.22,0:00:34.52,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}A{\c&H00FFFFFF&} LOT OF
+Dialogue: 0,0:00:34.52,0:00:34.72,Default,,0,0,0,,{\an5\pos(540,1353)}A {\c&H0000E5FF&}LOT{\c&H00FFFFFF&} OF
+Dialogue: 0,0:00:34.72,0:00:34.86,Default,,0,0,0,,{\an5\pos(540,1353)}A LOT {\c&H0000E5FF&}OF{\c&H00FFFFFF&}
+Dialogue: 0,0:00:34.86,0:00:35.18,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}PEOPLE{\c&H00FFFFFF&} I HAD
+Dialogue: 0,0:00:35.18,0:00:35.42,Default,,0,0,0,,{\an5\pos(540,1353)}PEOPLE {\c&H0000E5FF&}I{\c&H00FFFFFF&} HAD
+Dialogue: 0,0:00:35.42,0:00:35.50,Default,,0,0,0,,{\an5\pos(540,1353)}PEOPLE I {\c&H0000E5FF&}HAD{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.50,0:00:35.58,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}TO{\c&H00FFFFFF&} ADD A
+Dialogue: 0,0:00:35.58,0:00:35.84,Default,,0,0,0,,{\an5\pos(540,1353)}TO {\c&H0000E5FF&}ADD{\c&H00FFFFFF&} A
+Dialogue: 0,0:00:35.84,0:00:35.94,Default,,0,0,0,,{\an5\pos(540,1353)}TO ADD {\c&H0000E5FF&}A{\c&H00FFFFFF&}
+Dialogue: 0,0:00:35.94,0:00:36.06,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}LOT{\c&H00FFFFFF&} OF PEOPLE
+Dialogue: 0,0:00:36.06,0:00:36.16,Default,,0,0,0,,{\an5\pos(540,1353)}LOT {\c&H0000E5FF&}OF{\c&H00FFFFFF&} PEOPLE
+Dialogue: 0,0:00:36.16,0:00:36.52,Default,,0,0,0,,{\an5\pos(540,1353)}LOT OF {\c&H0000E5FF&}PEOPLE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:37.94,0:00:38.40,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}STILL{\c&H00FFFFFF&} THOUGH STILL,
+Dialogue: 0,0:00:38.40,0:00:40.90,Default,,0,0,0,,{\an5\pos(540,1353)}STILL {\c&H0000E5FF&}THOUGH{\c&H00FFFFFF&} STILL,
+Dialogue: 0,0:00:40.90,0:00:41.36,Default,,0,0,0,,{\an5\pos(540,1353)}STILL THOUGH {\c&H0000E5FF&}STILL,{\c&H00FFFFFF&}
+Dialogue: 0,0:00:41.36,0:00:41.82,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}I{\c&H00FFFFFF&} DON'T KNOW
+Dialogue: 0,0:00:41.82,0:00:41.96,Default,,0,0,0,,{\an5\pos(540,1353)}I {\c&H0000E5FF&}DON'T{\c&H00FFFFFF&} KNOW
+Dialogue: 0,0:00:41.96,0:00:42.16,Default,,0,0,0,,{\an5\pos(540,1353)}I DON'T {\c&H0000E5FF&}KNOW{\c&H00FFFFFF&}
+Dialogue: 0,0:00:42.16,0:00:42.50,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}IF{\c&H00FFFFFF&} THEY'RE GONNA
+Dialogue: 0,0:00:42.50,0:00:42.72,Default,,0,0,0,,{\an5\pos(540,1353)}IF {\c&H0000E5FF&}THEY'RE{\c&H00FFFFFF&} GONNA
+Dialogue: 0,0:00:42.72,0:00:42.90,Default,,0,0,0,,{\an5\pos(540,1353)}IF THEY'RE {\c&H0000E5FF&}GONNA{\c&H00FFFFFF&}
+Dialogue: 0,0:00:42.90,0:00:43.08,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}BE{\c&H00FFFFFF&} FAIR. I
+Dialogue: 0,0:00:43.08,0:00:43.52,Default,,0,0,0,,{\an5\pos(540,1353)}BE {\c&H0000E5FF&}FAIR.{\c&H00FFFFFF&} I
+Dialogue: 0,0:00:43.52,0:00:43.58,Default,,0,0,0,,{\an5\pos(540,1353)}BE FAIR. {\c&H0000E5FF&}I{\c&H00FFFFFF&}
+Dialogue: 0,0:00:43.58,0:00:44.20,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THINK{\c&H00FFFFFF&} I DID
+Dialogue: 0,0:00:44.20,0:00:45.12,Default,,0,0,0,,{\an5\pos(540,1353)}THINK {\c&H0000E5FF&}I{\c&H00FFFFFF&} DID
+Dialogue: 0,0:00:45.12,0:00:45.30,Default,,0,0,0,,{\an5\pos(540,1353)}THINK I {\c&H0000E5FF&}DID{\c&H00FFFFFF&}
+Dialogue: 0,0:00:45.30,0:00:45.46,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}THE{\c&H00FFFFFF&} BEST THAT
+Dialogue: 0,0:00:45.46,0:00:45.72,Default,,0,0,0,,{\an5\pos(540,1353)}THE {\c&H0000E5FF&}BEST{\c&H00FFFFFF&} THAT
+Dialogue: 0,0:00:45.72,0:00:45.86,Default,,0,0,0,,{\an5\pos(540,1353)}THE BEST {\c&H0000E5FF&}THAT{\c&H00FFFFFF&}
+Dialogue: 0,0:00:45.86,0:00:46.00,Default,,0,0,0,,{\an5\pos(540,1353)\fscx80\fscy80\t(0,90,\fscx100\fscy100)}{\c&H0000E5FF&}I{\c&H00FFFFFF&} CAN
+Dialogue: 0,0:00:46.00,0:00:46.26,Default,,0,0,0,,{\an5\pos(540,1353)}I {\c&H0000E5FF&}CAN{\c&H00FFFFFF&}

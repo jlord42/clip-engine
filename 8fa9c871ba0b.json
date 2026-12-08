@@ -1,0 +1,45 @@
+{
+ "id": "url:v2944714058@508",
+ "url": "https://www.twitch.tv/videos/2944714058",
+ "title": "\ud83d\udd34BIGGEST VAL CREATOR TOURNAMENT\ud83d\udd34GAME DAY\ud83d\udd34TIME TO WIN\ud83d\udd34BACK TO MY ROOTS\ud83d\udd34",
+ "who": "jasontheween",
+ "views": 941160,
+ "section": [
+  508,
+  549
+ ],
+ "score": 67,
+ "parts": {
+  "hook": 9.7,
+  "value": 5.8,
+  "emotion": 20.0,
+  "standalone": 10.0,
+  "retention": 8.5,
+  "share": 8.0,
+  "campaign": 5.0
+ },
+ "penalties": {},
+ "evidence": {
+  "hook": "opens: 'What the fuck dude What the fuck?'",
+  "value": "1.9 words/s, question answered",
+  "emotion": "peak +11 dB vs typical, jump +13 dB vs previous 10 s",
+  "standalone": "starts clean, ends on a full stop",
+  "retention": "39s (category sweet spot 15-50s), longest pause 2.3s, 0 scene changes",
+  "share": "ends on !/?",
+  "campaign": "no keywords set"
+ },
+ "confidence": "high",
+ "basis": "rule-based",
+ "reason": "gaming: strongest on emotion and standalone",
+ "hook": "What the fuck dude What the fuck?",
+ "category": "gaming",
+ "layout": "fit",
+ "cam": [
+  1148,
+  472,
+  166,
+  120
+ ],
+ "motion": 2.213241108643995,
+ "post_caption": "Jeez, jeez, jeez, jeez, jeez, jeez, jeez, jeez, jeez, jeez!\n\n#test"
+}
