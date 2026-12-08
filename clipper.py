@@ -666,15 +666,60 @@ def ranked_moments(audio, campaign):
             yield {"section": (a, b), "reason": "loudness peak (no usable speech)"}
 
 
+def hls_segments(url):
+    """[(segment url, start s, duration s)] of an HLS media playlist, plus its init segment URL (fMP4) if any.
+    A master playlist is followed to its first variant."""
+    lines = requests.get(url, timeout=30).text.splitlines()
+    if any(ln.startswith("#EXT-X-STREAM-INF") for ln in lines):
+        return hls_segments(requests.compat.urljoin(url, next(ln for ln in lines if ln and not ln.startswith("#"))))
+    segs, init, t, dur = [], None, 0.0, None
+    for ln in lines:
+        if ln.startswith("#EXT-X-MAP:") and 'URI="' in ln:
+            init = requests.compat.urljoin(url, ln.split('URI="', 1)[1].split('"', 1)[0])
+        elif ln.startswith("#EXTINF:"):
+            dur = float(ln[8:].split(",")[0])
+        elif ln and not ln.startswith("#") and dur is not None:
+            segs.append((requests.compat.urljoin(url, ln), t, dur))
+            t, dur = t + dur, None
+    return segs, init
+
+
+def hls_section(url, a, b, dst):
+    """Seconds a..b of an HLS stream: Python fetches only the segments covering them, ffmpeg cuts locally.
+    (GitHub's static ffmpeg crashes when it opens network streams itself.)"""
+    segs, init = hls_segments(url)
+    segs = [sg for sg in segs if sg[1] + sg[2] > a and sg[1] < b]
+    if not segs:
+        raise RuntimeError(f"stream has no segments between {a}s and {b}s")
+    raw = pathlib.Path(dst).with_suffix(".part.ts")
+    with open(raw, "wb") as f:
+        for seg_url in ([init] if init else []) + [sg[0] for sg in segs]:
+            r = requests.get(seg_url, timeout=60)
+            r.raise_for_status()
+            f.write(r.content)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(max(0.0, a - segs[0][1])), "-i", str(raw),
+         "-t", str(b - a), "-c", "copy", str(dst)])
+    raw.unlink()
+
+
+def stream_info(url, fmt):
+    """yt-dlp's chosen single format for `url`: direct media URL and protocol (no download)."""
+    info = ytdlp_json("-f", fmt, url)
+    return info.get("url"), info.get("protocol", "")
+
+
 def source_audio(entry, campaign):
     """Audio of a remote source for analysis, capped at max_source_minutes (processing-time limit)."""
     WORK.mkdir(exist_ok=True)
     audio = WORK / f"audio_{hashlib.md5(entry.encode()).hexdigest()[:10]}.m4a"
     if not audio.exists():
-        cmd = ["yt-dlp", "-q", "--no-warnings", "-f", "ba/b", "-o", str(audio)]
-        if minutes := campaign.get("max_source_minutes"):
-            cmd += ["--download-sections", f"*0-{int(minutes) * 60}"]
-        run(cmd + [entry])
+        minutes = campaign.get("max_source_minutes")
+        url, proto = stream_info(entry, "ba/b")
+        if minutes and proto.startswith("m3u8"):
+            audio = audio.with_suffix(".mp4")
+            hls_section(url, 0, int(minutes) * 60, audio)
+        else:
+            run(["yt-dlp", "-q", "--no-warnings", "-f", "ba/b", "-o", str(audio), entry])
     return audio
 
 
@@ -726,6 +771,11 @@ def download(m, dst):
         a, b = m["section"]
         run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(a), "-i", m["url"], "-t", str(b - a), "-c", "copy", str(dst)])
         return
+    if m["section"]:
+        url, proto = stream_info(m["url"], "b[height<=1080]/b")
+        if proto.startswith("m3u8"):  # stream sections: fetch segments ourselves (see hls_section)
+            hls_section(url, *m["section"], dst)
+            return
     cmd = ["yt-dlp", "-q", "--no-warnings", "-f", "bv*[height<=1080]+ba/b", "--merge-output-format", "mp4", "-o", str(dst)]
     if m["section"]:
         a, b = m["section"]

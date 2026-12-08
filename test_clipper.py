@@ -323,4 +323,26 @@ assert got[0]["hook"].startswith("Nobody believes me"), got[0]
 fallback = list(eng2.ranked_moments("x.m4a", {"min_score": 101, "per_video": 2}))
 assert fallback and all(f["reason"].startswith("loudness peak") and "score" not in f for f in fallback), fallback
 
+# HLS sections are fetched segment by segment (no ffmpeg network access) and cut to the exact window.
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:duration=30:rate=25",
+                    "-f", "lavfi", "-i", "sine=duration=30", "-shortest", "-c:v", "libx264", "-g", "50", "-c:a", "aac",
+                    "-f", "hls", "-hls_time", "4", "-hls_list_size", "0", str(d / "v.m3u8")], check=True)
+    files = {f"https://cdn.example/{f.name}": f.read_bytes() for f in d.iterdir()}
+    class R:
+        def __init__(self, b): self.content, self.text = b, b.decode("latin-1")
+        def raise_for_status(self): pass
+    eng3 = importlib.reload(clipper)
+    eng3.requests.get = lambda url, **kw: R(files[url])
+    try:
+        segs, init = eng3.hls_segments("https://cdn.example/v.m3u8")
+        assert init is None and abs(sum(sg[2] for sg in segs) - 30) < 1, segs
+        eng3.hls_section("https://cdn.example/v.m3u8", 10, 22, d / "cut.mp4")
+    finally:
+        eng3.requests.get = real_get
+    got = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                str(d / "cut.mp4")], capture_output=True, text=True).stdout)
+    assert 11 <= got <= 13, got
+
 print("all tests passed")
