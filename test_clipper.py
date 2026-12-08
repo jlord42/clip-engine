@@ -364,4 +364,32 @@ with tempfile.TemporaryDirectory() as d:
     eng5.render_fit(d / "desk.mp4", d / "c.ass", d / "fit.mp4", 1920, 1080)
     eng5.check_output(d / "fit.mp4")
 
+# Visual intelligence: ffmpeg scene detection finds hard cuts (synthetic video: 3 different shots).
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+    for i, src in enumerate(["testsrc", "smptebars", "rgbtestsrc"]):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"{src}=size=320x180:duration=3:rate=25",
+                        "-pix_fmt", "yuv420p", str(d / f"s{i}.mp4")], check=True)
+    (d / "list.txt").write_text("".join(f"file 's{i}.mp4'\n" for i in range(3)))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(d / "list.txt"),
+                    "-c", "copy", str(d / "cuts.mp4")], check=True)
+    cuts = importlib.reload(clipper).scene_changes(d / "cuts.mp4")
+    assert any(2.5 <= c <= 3.5 for c in cuts) and any(5.5 <= c <= 6.5 for c in cuts), cuts
+
+# Performance ledger: every sent clip gets a record; approval updates it; campaigns never mix.
+assert saved["clips"] and {c["campaign"] for c in saved["clips"].values()} == {"JasonTheWeen", "TJR"}, saved.get("clips")
+rec = next(c for c in saved["clips"].values() if c["campaign"] == "TJR")
+assert rec["template"] == "full" and rec["status"] == "pending" and rec["posts"] == {} and rec["earnings_usd"] is None
+assert rec["source_platform"] == "drive.example" and rec["category"] == "general"
+key_j = next(k for k, c in saved["clips"].items() if c["campaign"] == "JasonTheWeen")
+eng6 = importlib.reload(clipper)
+eng6.CHAT, eng6.save_state = "42", (lambda st: None)
+eng6.tg = lambda method, **kw: ([{"update_id": 9, "callback_query": {"id": "q", "data": f"ok:{key_j}",
+                                  "message": {"chat": {"id": 42}, "message_id": 1}}}] if method == "getUpdates" else {})
+eng6.handle_telegram(saved, two)
+assert saved["clips"][key_j]["status"] == "approved"
+
+# Category picks the default template when a campaign doesn't set one.
+assert clipper.viral.CATEGORIES[clipper.viral.category("Podcast")]["layout"] == "full"
+
 print("all tests passed")

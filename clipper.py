@@ -101,6 +101,8 @@ def handle_telegram(s, campaigns):
                 approved = kind == "ok"
                 counts["approved" if approved else "rejected"] += 1
                 s["done"][rest] = {**item, "status": "approved" if approved else "rejected"}
+                if rest in s.get("clips", {}):
+                    s["clips"][rest]["status"] = s["done"][rest]["status"]
                 if approved:
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
                                             "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
@@ -660,25 +662,38 @@ def loudness_heatmap(path):
     return [{"start_time": i, "end_time": i + 1, "value": v} for i, v in enumerate(smooth)]
 
 
-def ranked_moments(audio, campaign):
-    """Viral engine on a whole source: transcript + loudness -> distinct, scored, sentence-aligned moments.
-    Falls back to loudness peaks when there is no recognisable speech."""
+def scene_changes(video):
+    """Times (s) where the picture changes sharply: ffmpeg's scdet on a small, 5 fps copy (cheap; no extra library)."""
+    out = subprocess.run(["ffmpeg", "-nostats", "-i", str(video), "-an", "-vf", "fps=5,scale=320:-2,scdet=threshold=12",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    return [float(t) for t in re.findall(r"lavfi\.scd\.time: ([0-9.]+)", out)]
+
+
+def ranked_moments(audio, campaign, video=None):
+    """Viral engine on a whole source: transcript + loudness (+ scene changes for gaming/entertainment when a video
+    copy is available) -> distinct, scored, sentence-aligned moments. Falls back to loudness peaks without speech."""
+    cat = viral.category(campaign.get("category"))
+    lo, hi = viral.CATEGORIES[cat]["length"]
     n = campaign.get("max_clips_per_source", campaign.get("per_video", 3))
     loud = loudness_heatmap(audio)
+    scenes = scene_changes(video) if video and cat in ("gaming", "entertainment") else []
     try:
         words = transcribe(audio, campaign.get("language", "en"))
     except Exception as e:  # unreadable speech: loudness still finds hype moments
         print(f"Source transcript failed ({e}); using loudness peaks")
         words = []
-    found = viral.select_moments(words, loud, n=n, min_len=campaign.get("clip_min_seconds", 15),
-                                 max_len=campaign.get("clip_max_seconds", 60), min_score=campaign.get("min_score", 0),
-                                 keywords=campaign.get("keywords", ())) if words else []
+    found = viral.select_moments(words, loud, n=n, min_len=campaign.get("clip_min_seconds", lo),
+                                 max_len=campaign.get("clip_max_seconds", hi), min_score=campaign.get("min_score", 0),
+                                 keywords=campaign.get("keywords", ()), scenes=scenes, cat=cat) if words else []
     total = len(loud)
+    print(f"Source scan ({cat}): {len(words)} words, {len(scenes)} scene changes, {len(found)} moments picked")
     if found:
         for f in found:
             a, b = viral.pad(f, total)
-            print(f"Moment {a // 60}:{a % 60:02d}-{b // 60}:{b % 60:02d} score {f['score']} ({f['reason']}): {f['hook'][:60]!r}")
-            yield {"section": (a, b), "score": f["score"], "parts": f["parts"], "reason": f["reason"], "hook": f["hook"]}
+            print(f"Moment {a // 60}:{a % 60:02d}-{b // 60}:{b % 60:02d} score {f['score']} [{f['confidence']}] "
+                  f"({f['reason']}): {f['hook'][:60]!r}")
+            yield {"section": (a, b), **{k: f[k] for k in ("score", "parts", "penalties", "evidence", "confidence",
+                                                        "basis", "reason", "hook", "category")}}
     else:
         for a, b in peak_windows(loud, n, campaign.get("clip_seconds", 45)):
             yield {"section": (a, b), "reason": "loudness peak (no usable speech)"}
@@ -781,7 +796,7 @@ def video_moments(entry, campaign):
     n, length = campaign.get("per_video", 3), campaign.get("clip_seconds", 45)
     if not entry.startswith("http"):
         for f in sorted(ROOT.glob(entry)):
-            for mo in ranked_moments(f, campaign):
+            for mo in ranked_moments(f, campaign, video=f):
                 yield {"id": f"file:{f.name}@{mo['section'][0]}", "url": str(f), "title": f.stem, "who": f.stem,
                        "views": None, **mo}
         return
@@ -792,7 +807,18 @@ def video_moments(entry, campaign):
         for a, b in peak_windows(v["heatmap"], n, length):
             yield {"id": f"url:{v.get('id', entry)}@{a}", **meta, "section": (a, b), "reason": "most replayed"}
         return
-    for mo in ranked_moments(source_audio(entry, campaign), campaign):
+    video = None
+    if viral.category(campaign.get("category")) in ("gaming", "entertainment") and campaign.get("max_source_minutes"):
+        try:  # a small low-res copy is enough to find scene changes
+            low, proto = stream_info(entry, "worst[height>=144]/worst")
+            if proto.startswith("m3u8"):
+                video = WORK / f"lowres_{hashlib.md5(entry.encode()).hexdigest()[:10]}.mp4"
+                if not video.exists():
+                    hls_section(low, 0, int(campaign["max_source_minutes"]) * 60, video)
+        except Exception as e:
+            print(f"No low-res copy for scene analysis ({e})")
+            video = None
+    for mo in ranked_moments(source_audio(entry, campaign), campaign, video):
         yield {"id": f"url:{v.get('id', entry)}@{mo['section'][0]}", **meta, **mo}
 
 
@@ -848,7 +874,7 @@ def make_and_send(m, campaign, s):
         cam = fit_card(box, (box[0] + box[2] // 2, box[1] + box[3] // 2, 1, 1), W, H)  # card shape: no stretching
     # Templates: "split" = webcam card over gameplay, "full" = full-screen vertical (vlogs),
     # "auto" = split when there's a webcam over moving gameplay, else full. A pasted link can override.
-    layout = m.get("layout") or campaign.get("layout", "auto")
+    layout = m.get("layout") or campaign.get("layout") or viral.CATEGORIES[viral.category(campaign.get("category"))]["layout"]
     if layout == "auto":  # a webcam over anything (gameplay, desktop, charts) -> split; no webcam -> full screen
         # Without a reference photo, "the face in a still box" can be an avatar on screen, so split needs one.
         layout = "split" if cam and campaign.get("face") else "full" if face_x is not None else "fit"
@@ -874,8 +900,8 @@ def make_and_send(m, campaign, s):
         render_full(src, ass, dst, x, cw, H)
     check_output(dst)
     if "score" not in m and words:  # clips without a source-level score (e.g. Twitch clips) are scored here
-        m["score"], m["parts"], m["reason"], m["hook"] = viral.score_window(viral.sentences(words),
-                                                                         keywords=campaign.get("keywords", ()))
+        m.update(viral.score_window(viral.sentences(words), keywords=campaign.get("keywords", ()),
+                                    cat=viral.category(campaign.get("category"))))
     if m.get("score", 100) < campaign.get("min_score", 0):
         raise NotUsable(f"score {m['score']} below min_score {campaign['min_score']}")
     headline = m["title"]
@@ -901,12 +927,20 @@ def make_and_send(m, campaign, s):
     views = f" · {m['views']} views" if m["views"] is not None else ""
     post = f"\n\n{checklist(campaign)}" if checklist(campaign) else ""
     span = f" · {m['section'][1] - m['section'][0]}s" if m["section"] else ""
-    score = f"\nScore {m['score']}/100: {m.get('reason', '')}" if "score" in m else ""
+    score = (f"\nScore {m['score']}/100 ({m.get('basis', 'rule-based')}, {m.get('confidence', '?')} confidence): "
+             f"{m.get('reason', '')}") if "score" in m else ""
     info = f"[{campaign['name']}] {campaign.get('creator') or m['who']}{views}{at}{span}{score}\n{m['url']}\n\n{caption}{post}"
     with open(dst, "rb") as f:
         tg("sendVideo", files={"video": f}, data={
             "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
             "reply_markup": json.dumps(buttons)})
+    s.setdefault("clips", {})[key] = {  # performance ledger: one record per sent clip, filled in as it is published
+        "campaign": campaign["name"], "creator": campaign.get("creator") or m["who"],
+        "category": m.get("category") or viral.category(campaign.get("category")),
+        "source_platform": re.sub(r"^(?:https?://)?(?:www\.)?([^/]+).*", r"\1", m["url"]) if m["url"].startswith("http") else "file",
+        "source_url": m["url"], "section": m["section"], "score": m.get("score"), "score_basis": m.get("basis"),
+        "confidence": m.get("confidence"), "hook": m.get("hook") or caption.splitlines()[0], "template": layout,
+        "sent": time.strftime("%Y-%m-%d"), "status": "pending", "posts": {}, "views": {}, "earnings_usd": None}
     s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption,
                          "checklist": checklist(campaign)}
 
