@@ -755,6 +755,7 @@ def hls_section(url, a, b, dst):
     if len(segs) > MAX_SEGMENTS:
         raise ValueError(f"{len(segs)} segments: over the {MAX_SEGMENTS} limit")
     raw = pathlib.Path(dst).with_suffix(".part.ts")
+    raw.parent.mkdir(parents=True, exist_ok=True)
     total = 0
     with open(raw, "wb") as f:
         for seg_url in ([init] if init else []) + [sg[0] for sg in segs]:
