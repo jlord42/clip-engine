@@ -2,6 +2,15 @@
 
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
+## 2026-12-08
+- Viral-moment engine (`viral.py`): several distinct, scored, sentence-aligned clips per long source; scores and
+  reasons shown in Telegram; `min_score` quality gate. Tested on 20 min of a real Twitch VOD.
+- Templates: new `fit` (whole frame); `auto` = split only with a creator face photo, full on a big face, else fit.
+- HLS sections fetched in Python (GitHub's static ffmpeg segfaulted), with SSRF/size guards.
+- Preview any link under any campaign (even paused): workflow inputs `link` + `campaign`.
+- Tooling: Superpowers installed and enabled; Context7 configured (needs a free key); docs/TOOLING_AUDIT.md,
+  docs/PROJECT_AUDIT.md.
+
 ## 2026-12-07
 - On-screen swearing masked (F******) by default (`mask_swears`).
 - Captions: whisper no longer conditions on previous text; if the voice filter covers < 50% of a clip it re-transcribes

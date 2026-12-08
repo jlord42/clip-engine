@@ -20,4 +20,9 @@ Format: `#n [severity] title`: evidence → suggested fix. Remove when fixed (no
 - **#14 [medium, mitigated] Caption count varies between runs for the same clip** (65d3dea27e52: 0 / 23 / 74 / 102 /
   107 / 137 words across runs; another clip steady at 38). Cause unknown (download or model variance). Mitigated:
   no-VAD retry, and audible clips with 0 words are retried instead of sent. → Log shows `Transcript:` per clip; watch.
+- **#15 [medium] Engine scores cluster** (75-77 for 4 real moments): heuristic separates filler from stories but not good
+  from great. → Tune `viral.WEIGHTS` with real performance data; optional LLM scoring (owner approval).
+- **#16 [low] `fit` template shows a small picture** for wide screen shares (readable on phone? unverified).
+  → Accept for now; zoom to the active region later.
+- **#17 [unverified] Kick sources** untested on GitHub.
 

@@ -20,7 +20,9 @@ Moment ids: Twitch clip id · `yt:<video>@<sec>` · `url:<id>@<sec>` · `file:<n
 ## campaigns.json (one entry per campaign; adding a campaign = adding an entry)
 - **Engine settings:** `name` · `active` (false = paused) · `max_per_run` · sources (`twitch`, `twitch_vods`,
   `youtube`, `videos`) · `hours` · `min_views` · `per_video` · `clip_seconds` · `layout` (`split`/`full`/`auto`) ·
-  `face` · `cam` · `gameplay_only` · `min_motion` · `language` · `tags` · `fallback_caption` · `platforms` · `rules`.
+  `face` · `cam` · `gameplay_only` · `min_motion` · `language` · `tags` · `fallback_caption` · `mask_swears` ·
+  `platforms` · `rules` · engine: `min_score` · `clip_min_seconds` · `clip_max_seconds` · `max_clips_per_source` ·
+  `max_source_minutes` · `keywords` · `vod_analysis` (`engine` = analyse Twitch VODs instead of viewer clips).
 - **Campaign facts** (for comparing campaigns; the engine ignores them): `id` · `url` · `creator` · `category` ·
   `joined` · `payment` (e.g. `{"type": "pool", "pool_usd": 9000, "min_total_views": 700000}` or
   `{"type": "cpm", "usd_per_1k": 1.0, "max_per_clip_usd": 200}`) · `deadline` · `budget_usd` · `notes`.

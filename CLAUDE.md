@@ -14,8 +14,14 @@ No web app, no database (state = `state.json`).
 `state.json` (committed by the workflow) · `test_clipper.py` · `.github/workflows/` · `docs/` · `tasks/`.
 
 ## Commands
-- Tests: `python test_clipper.py` (one assert script, ~30 s, needs ffmpeg + requirements.txt). No linter/formatter is configured.
+- Tests: `python test_clipper.py` (~60 s, needs ffmpeg + requirements.txt) and `python test_viral.py` (pure logic). No linter/formatter.
 - Real/preview run: `/deployment-check` skill (dispatch `clip.yml`, optional `preview_only`, read logs).
+
+## Approved tooling (verified; details in docs/TOOLING_AUDIT.md)
+- Plugins: superpowers (TDD, systematic-debugging, verification-before-completion), code-review, security-guidance.
+- Context7 MCP (`.mcp.json`) for current library docs: needs a free API key before use.
+- Python: ffmpeg, yt-dlp, faster-whisper, opencv-python-headless<5, numpy, requests. Viral engine: `viral.py`.
+- Don't add dependencies without an entry in TOOLING_AUDIT.md.
 
 ## Read only what the task needs
 - How a clip is made → `docs/CONTENT_PIPELINE.md` · module map + hard-won constraints → `docs/TECHNICAL_ARCHITECTURE.md`

@@ -15,13 +15,17 @@ Details: `docs/PROJECT_OVERVIEW.md`.
 - Campaigns: JasonTheWeen live (gameplay only). TJR configured, **paused**: waiting for you to join + send its 4 files.
   Campaigns are kept separate (own template, tags, platforms, rules, records; tested). No earnings yet.
 
+**2026-12-08:** viral engine live for long sources (several scored clips per video, tested on real footage);
+`fit` template; Superpowers installed; Context7 configured (needs a free key). Audits: `docs/PROJECT_AUDIT.md`,
+`docs/TOOLING_AUDIT.md`.
+
 ## Modules
 | Module | State |
 |---|---|
 | Discovery (scout) | ✅ |
 | Sources (Twitch, VODs, links, files) | ✅ · YouTube ❌ on GitHub |
-| Viral signals / clip detection | ✅ |
-| Video processing (split / full) | ✅ |
+| Viral signals / clip detection | ✅ viewer signals + viral engine (heuristic scores, BUGS #15) |
+| Video processing (split / full / fit) | ✅ |
 | Captions | ✅ · hooks ❌ |
 | QA filters + approval | ✅ |
 | Publishing | manual (owner posts); Buffer not connected; APIs need audits |
