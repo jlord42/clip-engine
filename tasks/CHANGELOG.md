@@ -3,6 +3,10 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-08
+- Content categories with own weights, lengths and default templates; speech/audio/visual signals; penalties,
+  evidence, confidence and `rule-based` basis on every score; repeat detection; `state.clips` performance ledger.
+  Real VOD test: 5 moments, 67-80, 100 scene changes found (run 48065601007).
+- Preview with an unknown campaign name now stops instead of using another campaign's rules.
 - Viral-moment engine (`viral.py`): several distinct, scored, sentence-aligned clips per long source; scores and
   reasons shown in Telegram; `min_score` quality gate. Tested on 20 min of a real Twitch VOD.
 - Templates: new `fit` (whole frame); `auto` = split only with a creator face photo, full on a big face, else fit.

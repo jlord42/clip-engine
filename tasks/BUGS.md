@@ -20,9 +20,10 @@ Format: `#n [severity] title`: evidence → suggested fix. Remove when fixed (no
 - **#14 [medium, mitigated] Caption count varies between runs for the same clip** (65d3dea27e52: 0 / 23 / 74 / 102 /
   107 / 137 words across runs; another clip steady at 38). Cause unknown (download or model variance). Mitigated:
   no-VAD retry, and audible clips with 0 words are retried instead of sent. → Log shows `Transcript:` per clip; watch.
-- **#15 [medium] Engine scores cluster** (75-77 for 4 real moments): heuristic separates filler from stories but not good
-  from great. → Tune `viral.WEIGHTS` with real performance data; optional LLM scoring (owner approval).
+- **#15 [medium, improved] Engine scores cluster:** was 75-77; with penalties + categories 67-80 on the same footage,
+  synthetic story 80 vs filler 13. Top picks from one source still sit close together. → Tune `viral.WEIGHTS` with real performance data; optional LLM scoring (owner approval).
 - **#16 [low] `fit` template shows a small picture** for wide screen shares (readable on phone? unverified).
   → Accept for now; zoom to the active region later.
 - **#17 [unverified] Kick sources** untested on GitHub.
-
+- **#18 [medium] Rule-based hooks can't judge meaning:** "You know what I mean?" scores as a question hook (real VOD
+  test 2026-12-08, 2 of 5 moments). → Optional AI scoring (owner approval), or performance-tuned weights.

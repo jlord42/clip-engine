@@ -19,4 +19,6 @@ Ordered. Module names: docs/TECHNICAL_ARCHITECTURE.md.
 9. **Telegram actions:** regenerate, edit caption, flag; publishing queue for approved clips.
 10. **Learning loop:** tune `viral.WEIGHTS` from real views; optional LLM scoring (owner approval, paid per call).
 11. **Podcast template:** active-speaker framing (diarisation; needs a worker machine).
-
+12. **Two-person / podcast framing** (diarisation on a worker machine, or active-speaker detection).
+13. **YouTube RSS discovery + podcast RSS** (audio-only needs an audiogram template).
+14. **Optional AI scoring** of top candidates only (owner approval; small per-clip cost) for BUGS #18.

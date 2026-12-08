@@ -19,6 +19,9 @@ Details: `docs/PROJECT_OVERVIEW.md`.
 `fit` template; Superpowers installed; Context7 configured (needs a free key). Audits: `docs/PROJECT_AUDIT.md`,
 `docs/TOOLING_AUDIT.md`.
 
+**2026-12-08 (2):** multi-format intelligence: 6 content categories, speech + audio + visual (scene change) signals,
+penalties and evidence on every score, performance ledger (`state.clips`). Real VOD test: 5 moments scored 67-80.
+
 ## Modules
 | Module | State |
 |---|---|

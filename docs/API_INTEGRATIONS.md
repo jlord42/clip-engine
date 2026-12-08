@@ -53,3 +53,12 @@ r.jina.ai are).
 | Postiz Cloud | API + pre-approved platform apps | $29/month (seen 2026-12-07) | deferred until earnings > $29/month |
 | Direct APIs | TikTok Content Posting API, Instagram Graph API (Business/Creator + Facebook Page + Meta app), YouTube Data API `videos.insert`, X API | free tiers vary | TikTok and YouTube keep posts **private until each app passes an audit** (weeks); X/Instagram limits UNVERIFIED |
 
+## Source discovery assessment (2026-12-08)
+| Source | Discovery | Download on GitHub | Status |
+|---|---|---|---|
+| Twitch clips / VODs | Helix API ✅ | ✅ (HLS sections in Python) | working, real-tested |
+| Campaign files (Drive/Dropbox/direct) | given by campaign | expected ✅ (UNVERIFIED until TJR files) | ready to test |
+| Local files (`inbox/`) | folder | PC runner only | built, untested on a PC |
+| YouTube | RSS + Data API (free) possible, not built | ❌ bot check (not bypassed) | needs campaign files or a home runner |
+| Podcasts (RSS) | RSS enclosures list direct audio files | likely ✅ (plain HTTPS audio) | not built; audio-only needs an "audiogram" template |
+| Kick | not built | UNVERIFIED | test with a real VOD link |

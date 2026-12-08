@@ -23,7 +23,7 @@ Classes: **1** already installed and working · **2** installed/integrated now �
 | openai/whisper | 5 | Same models, slower on CPU, needs PyTorch (~2 GB). No benefit over faster-whisper here. |
 | OpenCV 4.x (Haar, YuNet, SFace) | 1 | Face detection + recognition (creator photo), webcam box, motion. `opencv-python-headless<5` (5.x dropped Haar). |
 | numpy | 1 | Audio levels, frame maths. |
-| PySceneDetect | 5 (for now) | Scene-cut detection would help snap boundaries in **edited** YouTube videos; streams rarely have cuts and our clips already snap to sentences. Test on the first edited long-form source (e.g. TJR YouTube files). |
+| PySceneDetect | 5 (for now) | Not needed: ffmpeg's built-in `scdet` gives the same scene-change times with no new dependency (100 cuts found in 20 min of a real VOD). Revisit only if scdet proves too coarse. |
 | pyannote.audio (speaker diarisation) | 4 | For two-person podcasts (active-speaker framing). Needs PyTorch, gated Hugging Face models + token, GPU for speed → local/worker machine. |
 | Silero VAD | 1 | Already inside faster-whisper (`vad_filter`). |
 | YAMNet / laughter detection | 4 | Better "laughter/reaction" signal; TensorFlow, heavy. After real performance data shows it matters. |
@@ -34,3 +34,10 @@ Classes: **1** already installed and working · **2** installed/integrated now �
 - `viral.py`: sentence-aligned moment candidates, 0-100 score with breakdown, reasons, hook, overlap dedupe.
 - HLS section fetcher with SSRF guard (`public_get`, `hls_segments`, `hls_section`).
 - Templates: `fit` added; `auto` uses split only with a creator face photo.
+
+## 2026-12-08 additions
+- **ffmpeg `scdet`** (class 2): scene changes for visual intelligence (`clipper.scene_changes`). Verified on real footage.
+- **Speaker diarisation** (pyannote, class 4): right tool for two-person podcasts; needs PyTorch, a gated Hugging Face
+  model + token and ideally a GPU → worker/home machine. Today `full` crops on the largest face; two-person and
+  active-speaker framing are not built.
+- **Audio event detection** (YAMNet/PANNs laughter, class 4): heavy. Today: laughter words + loudness jumps.
