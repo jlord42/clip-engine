@@ -23,7 +23,7 @@ Classes: **1** already installed and working · **2** installed/integrated now �
 | openai/whisper | 5 | Same models, slower on CPU, needs PyTorch (~2 GB). No benefit over faster-whisper here. |
 | OpenCV 4.x (Haar, YuNet, SFace) | 1 | Face detection + recognition (creator photo), webcam box, motion. `opencv-python-headless<5` (5.x dropped Haar). |
 | numpy | 1 | Audio levels, frame maths. |
-| PySceneDetect | 3 | Scene-cut detection would help snap boundaries in **edited** YouTube videos; streams rarely have cuts and our clips already snap to sentences. Test on the first edited long-form source (e.g. TJR YouTube files). |
+| PySceneDetect | 5 (for now) | Scene-cut detection would help snap boundaries in **edited** YouTube videos; streams rarely have cuts and our clips already snap to sentences. Test on the first edited long-form source (e.g. TJR YouTube files). |
 | pyannote.audio (speaker diarisation) | 4 | For two-person podcasts (active-speaker framing). Needs PyTorch, gated Hugging Face models + token, GPU for speed → local/worker machine. |
 | Silero VAD | 1 | Already inside faster-whisper (`vad_filter`). |
 | YAMNet / laughter detection | 4 | Better "laughter/reaction" signal; TensorFlow, heavy. After real performance data shows it matters. |

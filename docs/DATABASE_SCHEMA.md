@@ -13,6 +13,8 @@ There is no database. State is two JSON files in the repo.
 | `asks` | {lk: {url, layout}} | pasted links waiting for a campaign button |
 | `links` | [{url, layout, campaign, added}] | queued links, dropped after 3 days or on failure (`added: 0`) |
 
+| `clips` | {key: {campaign, creator, category, source_platform, source_url, section, score, score_basis, confidence, hook, template, sent, status, posts, views, earnings_usd}} | performance ledger: one record per sent clip; `status` follows approval; `posts`/`views`/`earnings_usd` are filled once publishing is recorded (not yet built) |
+
 Moment ids: Twitch clip id · `yt:<video>@<sec>` · `url:<id>@<sec>` · `file:<name>@<sec>`.
 **Redo clips:** clear `seen`, `pending`, `failed` and push (old Telegram buttons then do nothing).
 **Conflicts:** the workflow does `git pull --rebase` before pushing; pull before editing locally.

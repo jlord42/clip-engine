@@ -1,10 +1,18 @@
 # Content pipeline (one hourly run)
 
 1. **Telegram in** (`handle_telegram`): pasted link → campaign buttons → `state.links`; Approve → checklist reply.
+1a. **Content category** (`viral.category(campaign.category)`): gaming · podcast · business (incl. trading/finance/
+   education) · comedy · entertainment (lifestyle/reactions/challenges) · general. Each has its own score weights,
+   clip-length range and default template (`viral.CATEGORIES`).
 1b. **Viral engine** (`viral.py`, `ranked_moments`): for videos/files/VODs without a viewer signal, transcribe the
    source (capped by `max_source_minutes`), build sentence-aligned windows (`clip_min_seconds`..`clip_max_seconds`),
    score 0-100 (hook 20, value 15, emotion 15, standalone 15, retention 15, share 10, campaign 10 via `keywords`),
-   drop overlaps > 30%, keep `max_clips_per_source` above `min_score`. Heuristic, not a virality prediction.
+   drop overlaps > 30% and near-repeats (same words), keep `max_clips_per_source` above `min_score`.
+   Signals: speech (opening line, strong words, stories, question→answer exchanges), audio (loudness vs the source's
+   norm, energy jump vs the previous 10 s, laughter words, a beat before the payoff), visual (ffmpeg `scdet` scene
+   changes on the file or a low-res stream copy; gaming/entertainment only). Penalties: weak hook, starts without
+   context, needs earlier setup, ends mid-thought, repetitive, dead air. Every score carries evidence per criterion,
+   confidence (low/medium/high from signal coverage) and `basis: rule-based` (no AI, no performance data yet).
 2. **Candidates** (`moments`): pasted links first, then `twitch_vods`, `twitch`, `youtube`, `videos`. Ordered by
    viewer signal (clip views / heatmap / loudness).
 3. **Filters before download:** already `seen`, failed twice, `views < min_views`, Just Chatting when `gameplay_only`.
