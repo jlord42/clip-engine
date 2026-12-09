@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as d:
     clip.write_bytes(b"v")
     camp = [{"name": "C", "platforms": ["YouTube Shorts", "X", "TikTok"], "tags": ["#C"],
              "payment": {"type": "cpm", "usd_per_1k": 1.0, "min_views_per_video": 10000, "max_payout_per_clip_usd": 500}}]
-    s = {"publish": {"k": {"campaign": "C", "caption": "Big moment\n\n#C", "msg_id": 5, "file_url": "https://f/k.mp4"}}, "clips": {"k": {"campaign": "C"}}}
+    s = {"publish": {"k": {"campaign": "C", "caption": "Big moment\n\n#C", "msg_id": 5, "file_ref": "supabase:clips/k.mp4"}}, "clips": {"k": {"campaign": "C"}}}
     publisher.fetch = lambda item, dst, tg_file=None: clip
     notes = []
     for _ in range(4):
@@ -76,20 +76,20 @@ with tempfile.TemporaryDirectory() as d:
 
     # Saved right after each upload (a crash later in the run can't cause a second post).
     saves = []
-    s3 = {"publish": {"z": {"campaign": "C", "caption": "Line one\nline two\n\n#C", "file_url": "https://f/z.mp4"}}}
+    s3 = {"publish": {"z": {"campaign": "C", "caption": "Line one\nline two\n\n#C", "file_ref": "supabase:clips/z.mp4"}}}
     yt.calls.clear()
     publisher.run_queue(s3, camp, lambda job, text: None, save=lambda st: saves.append(st["publish"]["z"]["posts"].get("youtube", {}).get("status")))
     assert "posted" in saves and yt.calls[0][1] == "Line one\nline two\n\n#C #Shorts"  # edited multi-line caption kept whole
 
     # A Postiz outage is a failed try, not "not connected"; a platform rejection after upload is reported once.
     publisher.backend_for = lambda p: (_ for _ in ()).throw(RuntimeError("Postiz 429"))
-    s4 = {"publish": {"w": {"campaign": "C", "caption": "c\n\n#C", "file_url": "u"}}}
+    s4 = {"publish": {"w": {"campaign": "C", "caption": "c\n\n#C", "file_ref": "supabase:clips/u.mp4"}}}
     publisher.run_queue(s4, camp, lambda job, text: None)
     assert s4["publish"]["w"]["posts"]["tiktok"]["status"] == "queued" and s4["publish"]["w"]["posts"]["tiktok"]["tries"] == 1
     class Rej(Fake):
         def resolve(self, platform, post): raise RuntimeError("TikTok rejected: spam")
     publisher.by_name = lambda n: Rej()
-    s5 = {"publish": {"v": {"campaign": "C", "caption": "c", "file_url": "u", "posts": {
+    s5 = {"publish": {"v": {"campaign": "C", "caption": "c", "file_ref": "supabase:clips/u.mp4", "posts": {
         "x": {"status": "processing", "backend": "fake", "tries": 1, "at": "2026-12-09T00:00:00Z"}}}}}
     publisher.backend_for = lambda p: None
     n5 = []
@@ -133,7 +133,7 @@ import clipper  # noqa: E402
 clipper.CHAT, clipper.save_state = "42", (lambda st: None)
 clipper.publisher.drop = lambda key: None
 st = {"tg_offset": 0, "done": {}, "pending": {
-    "a": {"campaign": "C", "caption": "old\n\n#C", "msg_id": 100, "file_url": "https://f/a.mp4", "layout": "split",
+    "a": {"campaign": "C", "caption": "old\n\n#C", "msg_id": 100, "file_ref": "supabase:clips/a.mp4", "platforms": ["youtube"], "layout": "split",
           "moment": {"id": "m1", "url": "u", "title": "t", "who": "w", "views": 1, "section": None}},
     "b": {"campaign": "C", "caption": "x\n\n#C", "msg_id": 101, "layout": "full", "moment": {"id": "m2", "url": "u2"}}}}
 replies, script = [], [
@@ -151,9 +151,9 @@ clipper.tg = fake_tg
 clipper.handle_telegram(st, [{"name": "C", "tags": ["#C"]}])
 clipper.handle_telegram(st, [{"name": "C", "tags": ["#C"]}])
 assert st["publish"]["a"]["caption"] == "No way he hit that https://x.y\n\n#C", st["publish"]["a"]  # reply = caption, not a link paste
-assert not st.get("asks") and st["publish"]["a"]["file_url"] == "https://f/a.mp4"
+assert not st.get("asks") and st["publish"]["a"]["file_ref"] == "supabase:clips/a.mp4" and st["publish"]["a"]["platforms"] == ["youtube"]
 assert st["done"]["b"]["status"] == "redo" and st["redo"][0]["moment"]["layout"] == "fit" and st["redo"][0]["moment"]["id"] == "m2#redo-fit"
-assert any("Publishing now" in r.get("text", "") for r in replies)
+assert any("Approved for: " in r.get("text", "") and "Only these" in r.get("text", "") for r in replies)
 
 # A link pasted as a reply to a clip is still a link to clip (not a caption); Edit/Redo on a finished clip says so.
 st["pending"]["c"] = {"campaign": "C", "caption": "c\n\n#C", "msg_id": 200}
@@ -181,18 +181,70 @@ try:
 except RuntimeError as e:
     assert "quota" in str(e)
 assert pz.resolve("x", {"id": "p3", "status": "processing"})["status"] == "processing" and len(calls) == 1
-# Clip store cleanup: keeps pending / unpublished clips younger than 7 days, deletes the rest.
+# Private clip store (Supabase): bucket must be private, no URL is stored, signed URLs only on demand, cleanup.
+os.environ.update(SUPABASE_URL="https://proj.supabase.co", SUPABASE_SERVICE_KEY="service-key-123456")
+calls2, bucket = [], {"public": True}
+class SR:
+    def __init__(self, d, code=200): self.d, self.status_code, self.content, self.text = d, code, b"vid", ""
+    def json(self): return self.d
+def sget(url, **kw):
+    calls2.append(("GET", url)); return SR(bucket) if "/bucket/" in url else SR({})
+def spost(url, **kw):
+    calls2.append(("POST", url))
+    if "/object/sign/" in url:
+        assert kw["json"]["expiresIn"] == 3600
+        return SR({"signedURL": "/object/sign/clips/k.mp4?token=abc"})
+    if "/object/list/" in url:
+        fresh = _t.strftime("%Y-%m-%dT%H:%M:%S", _t.gmtime())
+        return SR([{"name": "p.mp4", "created_at": fresh}, {"name": "old.mp4", "created_at": "2026-01-01T00:00:00"},
+                   {"name": "gone.mp4", "created_at": fresh}])
+    return SR({"Key": "clips/k.mp4"})
+deleted2 = []
 import time as _t  # noqa: E402
-os.environ.update(GITHUB_TOKEN="ghtoken-123456", GITHUB_REPOSITORY="o/r")
-fresh = _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime())
-assets = [{"name": n, "url": f"https://api/{n}", "created_at": c} for n, c in
-          [("p.mp4", fresh), ("q.mp4", fresh), ("old.mp4", "2026-01-01T00:00:00Z"), ("gone.mp4", fresh)]]
-deleted = []
-publisher.requests.get = lambda url, **kw: PR({"assets": assets, "upload_url": "u{x}"})
-publisher.requests.delete = lambda url, **kw: deleted.append(url)
-assert publisher.prune({"pending": {"p": {}, "old": {}}, "publish": {"q": {}, "done": {"finished": True}}}) == 2
-assert sorted(deleted) == ["https://api/gone.mp4", "https://api/old.mp4"]
-for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY"):
+publisher.requests.get, publisher.requests.post = sget, spost
+publisher.requests.delete = lambda url, **kw: deleted2.extend(kw["json"]["prefixes"]) or SR({})
+store = publisher.Store()
+with tempfile.TemporaryDirectory() as d:
+    f = pathlib.Path(d) / "c.mp4"
+    f.write_bytes(b"v")
+    publisher.STORE = store
+    try:
+        publisher.stash(f, "k"); raise AssertionError("public bucket must be refused")
+    except RuntimeError as e:
+        assert "PUBLIC" in str(e)
+    bucket["public"] = False
+    ref = publisher.stash(f, "k")
+    assert ref == "supabase:clips/k.mp4" and "http" not in ref  # a reference, never a URL
+    assert store.signed_url(ref) == "https://proj.supabase.co/storage/v1/object/sign/clips/k.mp4?token=abc"
+    assert store.get(ref, pathlib.Path(d) / "back.mp4").read_bytes() == b"vid"
+assert publisher.prune({"pending": {"p": {}, "old": {}}, "publish": {}}) == 2 and sorted(deleted2) == ["gone.mp4", "old.mp4"]
+for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+    del os.environ[k]
+assert publisher.stash(pathlib.Path("x"), "k") is None  # no private store: nothing uploaded anywhere
+
+# Distribution: only the campaign's listed platforms, shown on the clip; approval covers only what was shown.
+allowed, text = publisher.distribution({"platforms": ["TikTok", "Instagram Reels", "YouTube Shorts", "Facebook"]})
+assert allowed == ["tiktok", "instagram", "youtube"] and "X: no" in text and "TikTok: yes" in text and "Facebook" in text
+assert publisher.distribution({})[0] == [] and "publishes nowhere" in publisher.distribution({})[1]
+assert publisher.job_platforms({"platforms": ["youtube", "x"]}, {"platforms": ["YouTube Shorts", "TikTok"]}) == ["youtube"]
+assert publisher.job_platforms({}, {"platforms": ["X"]}) == ["x"] and publisher.job_platforms({}, {}) == []
+
+# Instagram direct gets a temporary signed URL; no other platform does, and none without the private store.
+got = {}
+class IG(Fake):
+    name = "instagram-api"
+    def publish(self, platform, video, text, meta):
+        got[platform] = meta.get("signed_url"); return {"id": "1", "url": "u", "status": "posted"}
+ig = IG()
+publisher.DIRECT["instagram"] = ig
+publisher.backend_for = lambda p: ig
+publisher.fetch = lambda item, dst, tg_file=None: pathlib.Path("x")
+os.environ.update(SUPABASE_URL="https://proj.supabase.co", SUPABASE_SERVICE_KEY="service-key-123456")
+publisher.requests.post = spost
+publisher.run_queue({"publish": {"k": {"campaign": "C", "caption": "c", "file_ref": "supabase:clips/k.mp4", "platforms": ["instagram", "x"]}}},
+                    [{"name": "C", "platforms": ["Instagram Reels", "X"]}], lambda job, text: None)
+assert got["instagram"].startswith("https://proj.supabase.co/storage/v1/object/sign/") and got["x"] is None
+for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
     del os.environ[k]
 
 # Redo queue: an entry leaves only once handled.

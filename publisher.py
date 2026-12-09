@@ -144,11 +144,11 @@ class Instagram(Backend):
     API = "https://graph.facebook.com/v21.0"
 
     def publish(self, platform, video, text, meta):
-        if not meta.get("public_url"):
-            raise RuntimeError("Instagram needs the clip at a public URL (clip store not configured)")
+        if not meta.get("signed_url"):
+            raise RuntimeError("Instagram direct needs private storage (Supabase) to hand it a temporary signed URL")
         tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
         c = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media", timeout=60, data={
-            **tok, "media_type": "REELS", "video_url": meta["public_url"], "caption": text, "share_to_feed": "true"})).json()
+            **tok, "media_type": "REELS", "video_url": meta["signed_url"], "caption": text, "share_to_feed": "true"})).json()
         for _ in range(30):  # Meta: poll about once every 10-60 s, up to 5 minutes
             st = ok(requests.get(f"{self.API}/{c['id']}", params={**tok, "fields": "status_code,status"}, timeout=30)).json()
             if st.get("status_code") == "FINISHED":
@@ -394,86 +394,144 @@ def health():
 
 
 # ---------- clip store: keep the rendered file between "sent for approval" and "approved" ----------
-# GitHub Actions runners are thrown away after each run, so the finished clip is kept as an asset of one
-# release ("clip-store") in this repo, deleted after publishing or rejection. Fallback: Telegram's copy (<= 20 MB).
+# GitHub Actions runners are thrown away after each run, so the finished clip must be kept somewhere private.
+# 1. Supabase Storage, PRIVATE bucket (free plan: 1 GB, 50 MB per file). Nothing in it has a public URL: the run
+#    reads it with the service key, and a platform that must fetch the video itself (Instagram) gets a signed URL
+#    valid for SIGNED_URL_SECONDS. The bucket is checked to be private before every upload; a public bucket is
+#    refused. Files are deleted after publishing/rejection, and anything older than RETENTION_DAYS.
+# 2. Without Supabase: the bot's own Telegram copy (private chat; bots can read back files up to 20 MB).
+# Never a public repository, release or branch.
 
-GH = "https://api.github.com"
-STORE_TAG = "clip-store"
+SIGNED_URL_SECONDS = 3600
+RETENTION_DAYS = 7
 
 
-def gh_headers():
-    return {"Authorization": f"Bearer {ENV('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"}
+class Store:
+    def __init__(self):
+        self.url = (ENV("SUPABASE_URL") or "").rstrip("/")
+        self.bucket = ENV("SUPABASE_BUCKET", "clips")
+        self._checked = False
+
+    def available(self):
+        return bool(self.url and ENV("SUPABASE_SERVICE_KEY"))
+
+    def h(self, **extra):
+        k = ENV("SUPABASE_SERVICE_KEY")
+        return {"Authorization": f"Bearer {k}", "apikey": k, **extra}
+
+    def ensure_private(self):
+        """Create the bucket private if missing; refuse to store anything if it is public."""
+        if self._checked:
+            return
+        r = requests.get(f"{self.url}/storage/v1/bucket/{self.bucket}", headers=self.h(), timeout=30)
+        if r.status_code in (400, 404):
+            ok(requests.post(f"{self.url}/storage/v1/bucket", headers=self.h(), timeout=30,
+                             json={"id": self.bucket, "name": self.bucket, "public": False,
+                                   "file_size_limit": 50 * 1024 * 1024, "allowed_mime_types": ["video/mp4"]}))
+            r = requests.get(f"{self.url}/storage/v1/bucket/{self.bucket}", headers=self.h(), timeout=30)
+        if ok(r).json().get("public") is not False:
+            raise RuntimeError(f"Supabase bucket '{self.bucket}' is PUBLIC: refusing to store clips there")
+        self._checked = True
+
+    def put(self, path, key):
+        self.ensure_private()
+        with open(path, "rb") as f:
+            ok(requests.post(f"{self.url}/storage/v1/object/{self.bucket}/{key}.mp4", data=f, timeout=600,
+                             headers=self.h(**{"Content-Type": "video/mp4", "x-upsert": "true"})))
+        return f"supabase:{self.bucket}/{key}.mp4"
+
+    def get(self, ref, dst):
+        bucket_path = ref.removeprefix("supabase:")
+        r = ok(requests.get(f"{self.url}/storage/v1/object/{bucket_path}", headers=self.h(), timeout=300))
+        pathlib.Path(dst).write_bytes(r.content)
+        return dst
+
+    def signed_url(self, ref, seconds=SIGNED_URL_SECONDS):
+        bucket_path = ref.removeprefix("supabase:")
+        r = ok(requests.post(f"{self.url}/storage/v1/object/sign/{bucket_path}", headers=self.h(), timeout=30,
+                             json={"expiresIn": seconds})).json()
+        return f"{self.url}/storage/v1{r.get('signedURL') or r.get('signedUrl')}"
+
+    def delete(self, names):
+        if names:
+            ok(requests.delete(f"{self.url}/storage/v1/object/{self.bucket}", headers=self.h(), timeout=30,
+                               json={"prefixes": list(names)}))
+
+    def listing(self):
+        return ok(requests.post(f"{self.url}/storage/v1/object/list/{self.bucket}", headers=self.h(), timeout=30,
+                                json={"prefix": "", "limit": 1000})).json()
 
 
-def store_release():
-    repo = ENV("GITHUB_REPOSITORY")
-    r = requests.get(f"{GH}/repos/{repo}/releases/tags/{STORE_TAG}", headers=gh_headers(), timeout=30)
-    if r.status_code == 404:
-        r = requests.post(f"{GH}/repos/{repo}/releases", headers=gh_headers(), timeout=30, json={
-            "tag_name": STORE_TAG, "name": "Clip store (automatic)", "prerelease": True,
-            "body": "Finished clips waiting for approval/publishing. Managed by publisher.py; files are deleted after use."})
-    return ok(r).json()
+STORE = Store()
 
 
 def stash(path, key):
-    """Upload the finished clip; returns its public download URL, or None when no GitHub token is available."""
-    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
-        return None
-    rel = store_release()
-    for a in rel.get("assets", []):
-        if a["name"] == f"{key}.mp4":
-            requests.delete(a["url"], headers=gh_headers(), timeout=30)
-    up = rel["upload_url"].split("{")[0]
-    with open(path, "rb") as f:
-        a = ok(requests.post(f"{up}?name={key}.mp4", data=f, timeout=600,
-                             headers={**gh_headers(), "Content-Type": "video/mp4"})).json()
-    return a["browser_download_url"]
+    """Keep the finished clip privately. Returns a storage reference (never a URL), or None without Supabase."""
+    return STORE.put(path, key) if STORE.available() else None
 
 
 def drop(key):
-    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
+    if not STORE.available():
         return
     try:
-        for a in store_release().get("assets", []):
-            if a["name"] == f"{key}.mp4":
-                requests.delete(a["url"], headers=gh_headers(), timeout=30)
+        STORE.delete([f"{key}.mp4"])
     except Exception as e:
         print(f"Clip store cleanup failed for {key}: {scrub(e)}")
 
 
-def prune(s, max_days=7):
+def prune(s, max_days=RETENTION_DAYS):
     """Delete stored clips nobody needs any more: not pending, not waiting to publish, or older than max_days."""
-    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
+    if not STORE.available():
         return 0
     keep = set(s.get("pending", {})) | {k for k, j in s.get("publish", {}).items() if not j.get("finished")}
-    n = 0
-    for a in store_release().get("assets", []):
-        key = a["name"].removesuffix(".mp4")
-        age = time.time() - time.mktime(time.strptime(a["created_at"], "%Y-%m-%dT%H:%M:%SZ")) + time.timezone
-        if key not in keep or age > max_days * 86400:
-            requests.delete(a["url"], headers=gh_headers(), timeout=30)
-            n += 1
-    return n
+    old = []
+    for f in STORE.listing():
+        key = f["name"].removesuffix(".mp4")
+        made = time.mktime(time.strptime(f.get("created_at", "")[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        if key not in keep or time.time() - made > max_days * 86400:
+            old.append(f["name"])
+    STORE.delete(old)
+    return len(old)
 
 
 def fetch(item, dst, tg_file=None):
-    """Get the finished clip back: clip store first, then Telegram's copy."""
-    if item.get("file_url"):
-        r = requests.get(item["file_url"], timeout=300, stream=True)
-        if r.status_code == 200:
-            with open(dst, "wb") as f:
-                for chunk in r.iter_content(1 << 20):
-                    f.write(chunk)
-            return dst
+    """Get the finished clip back: private store first, then the bot's Telegram copy."""
+    if item.get("file_ref") and STORE.available():
+        try:
+            return STORE.get(item["file_ref"], dst)
+        except Exception as e:
+            print(f"Private store read failed ({scrub(e)[:200]}); trying Telegram's copy")
     if item.get("tg_file_id") and tg_file:
         return tg_file(item["tg_file_id"], dst)
-    raise RuntimeError("finished clip not found (clip store and Telegram copy both unavailable)")
+    raise RuntimeError("finished clip not found (private store and Telegram copy both unavailable)")
 
 
 # ---------- queue ----------
 
 def platforms_for(campaign):
-    return [PLATFORMS[p] for p in campaign.get("platforms", []) if p in PLATFORMS] or list(NAMES)
+    """Only the platforms the campaign explicitly lists. No list = nowhere (never "everything connected")."""
+    return list(dict.fromkeys(PLATFORMS[p] for p in campaign.get("platforms", []) if p in PLATFORMS))
+
+
+def job_platforms(job, campaign):
+    """What an approval covers: the platforms shown on the clip when it was approved, and still allowed by the
+    campaign now. Clips sent before this snapshot existed fall back to the campaign's list."""
+    allowed = platforms_for(campaign)
+    shown = job.get("platforms")
+    return [p for p in allowed if p in shown] if shown is not None else allowed
+
+
+def distribution(campaign):
+    """The 'Approve = publish to' block shown on every clip, one yes/no line per platform."""
+    allowed = platforms_for(campaign)
+    lines = ["Approve = publish to:"] + [f"{'✅' if p in allowed else '—'} {NAMES[p]}: {'yes' if p in allowed else 'no'}"
+                                         for p in NAMES]
+    odd = [p for p in campaign.get("platforms", []) if p not in PLATFORMS]
+    if odd:
+        lines.append(f"⚠️ Not supported, won't be posted: {', '.join(odd)}")
+    if not allowed:
+        lines.append("⚠️ This campaign lists no platforms: approving publishes nowhere.")
+    return allowed, "\n".join(lines)
 
 
 PROCESSING_HOURS = 24  # a post still "processing" after this long is reported and given up
@@ -499,15 +557,15 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
         posts = job.setdefault("posts", {})
         if job.get("finished") and not any(p.get("status") == "processing" for p in posts.values()):
             continue
-        if not (job.get("file_url") or job.get("tg_file_id")) and not posts:
-            job.update(finished=True, posts={p: {"status": "manual"} for p in platforms_for(campaign)})
+        if not (job.get("file_ref") or job.get("tg_file_id")) and not posts:
+            job.update(finished=True, posts={p: {"status": "manual"} for p in job_platforms(job, campaign)})
             notify(job, "This clip was made before auto-publishing existed, so its file wasn't kept: post this one "
                         "by hand from Telegram. Clips sent from now on publish themselves.")
             save(s)
             continue
         # not_connected is final for this clip: the owner was told to post it by hand, so connecting a platform
         # later must not post it a second time.
-        todo = [p for p in platforms_for(campaign) if posts.get(p, {}).get("status") not in ("posted", "gave_up", "not_connected")]
+        todo = [p for p in job_platforms(job, campaign) if posts.get(p, {}).get("status") not in ("posted", "gave_up", "not_connected")]
         report, video = [], None
         for p in todo:
             post = posts.setdefault(p, {"status": "queued", "tries": 0})
@@ -536,7 +594,9 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
                 tags = campaign.get("tags", [])
                 headline = headline_of(job["caption"], tags)
                 meta = {"title": youtube_title(headline.splitlines()[0], tags), "tags": tags,
-                        "public_url": job.get("file_url"), "visibility": campaign.get("visibility", "public")}
+                        "visibility": campaign.get("visibility", "public")}
+                if p == "instagram" and b is DIRECT["instagram"] and job.get("file_ref") and STORE.available():
+                    meta["signed_url"] = STORE.signed_url(job["file_ref"])  # expires in an hour
                 post.update(b.publish(p, str(video), post_text(p, headline, tags), meta), backend=b.name, at=now(), error=None)
                 save(s)  # recorded before anything else can fail: a crash now can't cause a second post
                 note = f" ⚠️ {post['warning']}" if post.get("warning") else ""
@@ -555,7 +615,7 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
             save(s)
         if report:
             notify(job, "\n".join(report))
-        if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected") for p in platforms_for(campaign)):
+        if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected") for p in job_platforms(job, campaign)):
             if not job.get("finished"):
                 drop(key)  # every platform is done: the stored file is no longer needed
             job["finished"] = True

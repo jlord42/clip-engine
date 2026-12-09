@@ -8,8 +8,8 @@ There is no database. State is two JSON files in the repo.
 | `tg_offset` | int | next Telegram update id to read |
 | `seen` | [moment id] | clips sent, or skipped for good (`NotUsable`) |
 | `failed` | {moment id: count} | failures; skipped once count ≥ 2 |
-| `pending` | {key: {source, campaign, caption, checklist, layout, msg_id, tg_file_id, file_url, moment}} | sent, waiting for Approve/Reject (key = md5(id)[:12]). `file_url` = clip-store release asset; `moment` = what Redo re-renders |
-| `publish` | {key: {campaign, caption, file_url, tg_file_id, msg_id, approved_at, finished, posts: {platform: {status, backend, id, url, privacy, warning, tries, error, at, submission: {status, via, ref, at}}}}} | approved clips. Post status `queued`/`processing`/`posted`/`gave_up`/`not_connected`/`manual`; submission `asked`/`submitted` |
+| `pending` | {key: {source, campaign, caption, checklist, layout, platforms, msg_id, tg_file_id, file_ref, moment}} | sent, waiting for Approve/Reject (key = md5(id)[:12]). `platforms` = what the clip showed (approval covers only these); `file_ref` = private store reference `supabase:<bucket>/<key>.mp4` (not a URL); `moment` = what Redo re-renders |
+| `publish` | {key: {campaign, caption, platforms, file_ref, tg_file_id, msg_id, approved_at, finished, posts: {platform: {status, backend, id, url, privacy, warning, tries, error, at, submission: {status, via, ref, at}}}}} | approved clips. Post status `queued`/`processing`/`posted`/`gave_up`/`not_connected`/`manual`; submission `asked`/`submitted` |
 | `redo` | [{campaign, moment}] | Redo presses; re-rendered first on the next run with the next template |
 | `edits` | {prompt message id: key} | open "reply with the new caption" prompts |
 | `stats_at` | unix time | last views refresh (every 6 h) |

@@ -33,6 +33,20 @@ Postiz facts checked 2026-12-09 (docs.postiz.com, postiz.com/pricing):
 platform its campaign allows; the live links come back to you in Telegram and are stored per clip.
 Recurring: none (re-connect only if a platform logs Postiz out).
 
+### A2b. Private storage for finished clips (Supabase, free) ⬜ ~5 minutes, one time
+Finished clips must be kept somewhere between "sent to Telegram" and "you pressed Approve". They are never stored
+publicly. Without this step the bot uses its own Telegram copy, which works for clips up to 20 MB but can't give
+Instagram the temporary link it needs.
+1. Go to https://supabase.com/dashboard → **New project** → name `clippingcartelhq`, Free plan, any password
+   (you won't need it), region London. (Or tell Claude "create it" and it makes the project through your connected
+   Supabase account.)
+2. Project → **Settings → API Keys** → copy the **service_role / secret** key. Settings → Data API → copy the **Project URL**.
+3. GitHub secrets: `SUPABASE_URL` = the Project URL, `SUPABASE_SERVICE_KEY` = the secret key.
+
+**What Claude does after:** the next run creates a private `clips` bucket (and refuses to use it if it is ever made
+public), stores each finished clip there, deletes it after publishing/rejection or 7 days.
+Cost: free plan (1 GB storage, 50 MB per file). Card: Supabase's pricing page does not say; the free plan is not billed.
+
 ### A3. Verify your accounts on Content Rewards (separate from Whop) ⬜ ~5 minutes, one time
 Connecting an account to Whop does not verify it for Content Rewards submissions.
 1. Open https://contentrewards.com → your profile → **Connected accounts**.
@@ -64,7 +78,7 @@ or you press the button. Claude's next step: confirm the route with your first r
 |---|---|---|---|
 | **X direct** | X API pay-per-use: ~$0.015 per post (docs.x.com); stats reads cost extra. Needs a card + credit top-up: **your OK first** | developer.x.com, logged in as ClippingCartelHQ → create Project + App → *User authentication settings*: Read and write → *Keys and tokens*: copy API Key + Secret, then **Generate** Access Token + Secret | `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` |
 | **YouTube direct** | free | console.cloud.google.com → new project → enable *YouTube Data API v3* → OAuth consent screen: External, then **Publish app** (else the login expires every 7 days) → Credentials → OAuth client (Web), redirect `https://developers.google.com/oauthplayground` → in OAuth Playground (gear icon: use your own credentials) authorise `youtube.upload` + `youtube.readonly` as the ClippingCartelHQ channel → exchange → copy the refresh token. Posts are private until Google's API audit passes (form: support.google.com/youtube/contact/yt_api_form) | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` |
-| **Instagram direct** | free | Needs the professional account linked to a Facebook Page. developers.facebook.com → create Business app → Graph API Explorer: permissions `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `instagram_manage_insights` → generate token → exchange for a long-lived token → `/me/accounts` gives a **Page token** (does not expire) and `instagram_business_account` id. Claude can walk you through it live | `IG_USER_ID`, `IG_ACCESS_TOKEN` |
+| **Instagram direct** | free | Needs the professional account linked to a Facebook Page, and private storage (A2b) for the temporary video link. developers.facebook.com → create Business app → Graph API Explorer: permissions `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `instagram_manage_insights` → generate token → exchange for a long-lived token → `/me/accounts` gives a **Page token** (does not expire) and `instagram_business_account` id. Claude can walk you through it live | `IG_USER_ID`, `IG_ACCESS_TOKEN` |
 | **TikTok direct** | free | developers.tiktok.com app with Login Kit + Content Posting API, then the audit. Private-only until audited; not recommended while Postiz works | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` |
 | **Buffer free plan** | free (3 channels) | Buffer's API is on every plan since May 2026, but video upload and TikTok posting through it were still "in progress" on its roadmap (checked 2026-12-09). Claude will test it if you prefer free over Postiz | — |
 | **Context7** (better docs for Claude) | free | context7.com → sign in → create API key → Claude environment settings (network secret for `mcp.context7.com`) | — |

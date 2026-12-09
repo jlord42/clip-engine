@@ -70,9 +70,10 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Clip store (finished clips kept as release assets until published) + publishing + submission.
+          # Private clip store (Supabase, private bucket) + publishing + submission.
           # Unset secrets are simply "not connected"; see docs/SETUP_CHECKLIST.md.
-          GITHUB_TOKEN: ${{ github.token }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -98,6 +99,7 @@ jobs:
         run: |
           [ -d work/previews ] || exit 0
           cd work/previews
+          rm -f *.mp4   # the previews branch is public: stills and settings only, never the video itself
           git init -q -b previews
           git config user.name clip-bot
           git config user.email clip-bot@users.noreply.github.com

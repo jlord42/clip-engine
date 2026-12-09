@@ -57,3 +57,6 @@ Classes: **1** already installed and working Â· **2** installed/integrated now Â
 | Supabase | 4 | Not needed yet: `state.json` committed each run is persistent and versioned. Worth it with a dashboard (free tier). Supabase MCP is connected to this project for when it is. |
 | Vercel | 4 | Dashboard hosting once there are real earnings to show. Not a video worker. |
 | Local / home worker | 4 (owner hardware) | Only for YouTube-only sources (GitHub IPs are bot-checked). `RUNNER=self-hosted` path exists, untested (BUGS #6). |
+| Supabase Storage (private bucket) | 2 (free plan, needs owner's project + key) | Chosen clip store: free 1 GB, 50 MB/file, 5 GB egress/month; private buckets, signed URLs via `POST /storage/v1/object/sign`. Built as `publisher.Store` (plain REST, no SDK). Free projects pause after 1 week of inactivity (hourly runs should keep it active: UNVERIFIED that storage calls count). |
+| Cloudflare R2 | 5 for now | 10 GB free, but enabling it goes through a billing checkout: needs the owner's approval to add a card. |
+| GitHub release assets / branches | 5 | Public in this repo: never used for clips (replaced 2026-12-09 before merge). |

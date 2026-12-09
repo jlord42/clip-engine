@@ -6,6 +6,8 @@
 | `TELEGRAM_BOT_TOKEN` | clipper.py, scout.py (bot @ClippingEngineerBot) |
 | `TELEGRAM_CHAT_ID` | only this chat's messages and button presses are obeyed |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Twitch Helix API (app access token) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | private clip store (publisher.Store). The service key bypasses Supabase row security: GitHub secret only, never in code, logs or Telegram |
+| `POSTIZ_API_KEY`, `YOUTUBE_*`, `IG_*`, `X_*`, `TIKTOK_*`, `WHOP_USER_TOKEN` | publishing / submission backends (all optional; unset = not connected) |
 
 Local runs read the same names from `.env` (gitignored; template `.env.example`). Never paste keys into chat:
 the owner saves them in GitHub. The bot token was shown in a screenshot once and was revoked then (2026-12-01).
@@ -24,4 +26,9 @@ the owner saves them in GitHub. The bot token was shown in a screenshot once and
 
 ## Repo is public
 Anyone can read the code, `campaigns.json`, `state.json` (clip URLs, captions) and run logs. No secrets are in them.
+**Finished clips are never stored in the repo** (2026-12-09): they live in a private Supabase bucket (checked private
+before each upload; a public bucket is refused) or only in the bot's private Telegram chat. `state.json` holds a
+storage reference (`supabase:clips/<key>.mp4`), never a URL. Instagram gets a signed URL that expires in 1 hour,
+created at publish time and not stored. Files are deleted after publishing/rejection and after 7 days at most.
+The public `previews` branch carries stills and settings only (the workflow deletes preview .mp4s before pushing).
 Making it private would cap free Actions at 2,000 minutes/month (hourly runs use more): decide before changing.

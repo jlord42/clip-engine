@@ -145,13 +145,16 @@ def handle_telegram(s, campaigns):
                 if rest in s.get("clips", {}):
                     s["clips"][rest]["status"] = s["done"][rest]["status"]
                 if approved:  # approval is the go-ahead to publish: queue it for every platform the campaign allows
-                    s.setdefault("publish", {})[rest] = {k: item[k] for k in ("campaign", "caption", "file_url", "tg_file_id",
-                                                                             "msg_id", "source") if k in item}
+                    s.setdefault("publish", {})[rest] = {k: item[k] for k in ("campaign", "caption", "file_ref", "tg_file_id",
+                                                                             "msg_id", "source", "platforms") if k in item}
+                    s["publish"][rest].setdefault("campaign", "?")  # very old records may lack it: publishes nowhere
                     s["publish"][rest]["approved_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                    camp = next((c for c in campaigns if c["name"] == item.get("campaign")), {})
+                    go = publisher.job_platforms(s["publish"][rest], camp)
+                    where = ", ".join(publisher.NAMES[p] for p in go) or "nowhere (the campaign lists no platforms)"
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
-                                            "text": f"✅ Approved. Publishing now to every connected account; you'll get "
-                                                    f"the live links here.\n\n{item.get('checklist', '')}\n\n"
-                                                    f"Caption:\n\n{item['caption']}"})
+                                            "text": f"✅ Approved for: {where}. Only these, nothing else. Live links "
+                                                    f"come back here.\n\nCaption:\n\n{item['caption']}\n\n{item.get('checklist', '')}".strip()})
                 else:
                     publisher.drop(rest)
             elif kind in ("ok", "no", "ed", "rd") and rest not in s["done"] and rest not in s["pending"]:
@@ -978,20 +981,25 @@ def make_and_send(m, campaign, s):
                                     {"text": "🔁 Redo", "callback_data": f"rd:{key}"}]]}
     at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
     views = f" · {m['views']} views" if m["views"] is not None else ""
-    post = f"\n\n{checklist(campaign)}" if checklist(campaign) else ""
     span = f" · {m['section'][1] - m['section'][0]}s" if m["section"] else ""
     score = (f"\nScore {m['score']}/100 ({m.get('basis', 'rule-based')}, {m.get('confidence', '?')} confidence): "
              f"{m.get('reason', '')}") if "score" in m else ""
-    info = f"[{campaign['name']}] {campaign.get('creator') or m['who']}{views}{at}{span}{score}\n{m['url']}\n\n{caption}{post}"
-    with open(dst, "rb") as f:
+    allowed, where = publisher.distribution(campaign)
+    rules = "\n".join(f"• {r}" for r in campaign.get("rules", []))
+    info = (f"[{campaign['name']}] {campaign.get('creator') or m['who']}{views}{at}{span}\n\n{where}\n\n"
+            f"Caption:\n{caption}" + (f"\n\nRestrictions:\n{rules}" if rules else "") + f"{score}\n\nSource: {m['url']}")
+    with open(dst, "rb") as f:  # a video caption holds 1024 characters: the rest follows as a reply, never dropped
         sent = tg("sendVideo", files={"video": f}, data={
-            "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
-            "reply_markup": json.dumps(buttons)}) or {}
-    try:  # keep the finished file for publishing after approval (runners are thrown away)
-        file_url = publisher.stash(dst, key)
+            "chat_id": CHAT, "caption": info if len(info) <= 1024 else info[:1000].rsplit("\n", 1)[0] + "\n(continued below)",
+            "supports_streaming": "true", "reply_markup": json.dumps(buttons)}) or {}
+    if len(info) > 1024:
+        tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": sent.get("message_id"), "text": info[:4096],
+                                "allow_sending_without_reply": "true", "disable_web_page_preview": "true"})
+    try:  # keep the finished file privately for publishing after approval (runners are thrown away)
+        file_ref = publisher.stash(dst, key)
     except Exception as e:
-        file_url = None
-        print(f"Clip store upload failed ({publisher.scrub(e)[:200]}); publishing will use Telegram's copy")
+        file_ref = None
+        print(f"Private clip store upload failed ({publisher.scrub(e)[:200]}); publishing will use Telegram's copy")
     s.setdefault("clips", {})[key] = {  # performance ledger: one record per sent clip, filled in as it is published
         "campaign": campaign["name"], "creator": campaign.get("creator") or m["who"],
         "category": m.get("category") or viral.category(campaign.get("category")),
@@ -1000,8 +1008,8 @@ def make_and_send(m, campaign, s):
         "confidence": m.get("confidence"), "hook": m.get("hook") or caption.splitlines()[0], "template": layout,
         "sent": time.strftime("%Y-%m-%d"), "status": "pending", "posts": {}, "views": {}, "earnings_usd": None}
     s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption,
-                         "checklist": checklist(campaign), "layout": layout, "msg_id": sent.get("message_id"),
-                         "tg_file_id": (sent.get("video") or {}).get("file_id"), "file_url": file_url,
+                         "checklist": checklist(campaign), "layout": layout, "platforms": allowed, "msg_id": sent.get("message_id"),
+                         "tg_file_id": (sent.get("video") or {}).get("file_id"), "file_ref": file_ref,
                          "moment": {k: m.get(k) for k in ("id", "url", "title", "who", "views", "section", "game_id",
                                                           "duration", "created_at", "score", "hook", "reason") if k in m}}
 
