@@ -72,11 +72,21 @@ verification (usually a code in the bio).
 - **The Content Rewards campaign you joined:** its campaign page link (the one sent was the app link).
 - **TJR:** confirm you joined, and paste the 4 reference-file links. TJR stays paused until then.
 
-## 6. TikTok (prepared, later)
-Code is ready (`publisher.TikTok`). TikTok needs: a developer app with a website, privacy policy and terms URLs,
-Login Kit + Content Posting API, a sandbox with your account as target user, then an audit before posts can be
-public (unaudited = private only). Claude will build the small website pages (GitHub Pages, free) and a sign-in
-helper before asking you to do anything. Until then: TikTok clips are posted by hand from Telegram.
+## 6. TikTok (prepared, later): exact review requirements (TikTok developer docs, checked 2026-12-09)
+**Route chosen: "Upload to inbox"** (`TIKTOK_MODE` default `inbox`, code ready in `publisher.TikTok.to_inbox`).
+The bot sends the approved clip to your TikTok inbox; you tap the TikTok notification and press Post (within 24 h).
+Why not fully automatic "Direct Post": TikTok's Direct Post audit requires an app screen where the user picks the
+privacy level manually (no default), turns on comments/duet/stitch manually, sees the account nickname and a preview,
+handles branded-content disclosure and sees TikTok's consent text before anything is sent, and it is not meant for
+tools that upload to accounts a team manages. Unaudited Direct Post is private-only, max 5 users a day, and the
+account itself must be private. A Telegram bot is unlikely to pass that audit.
+What the inbox route still needs (all free):
+1. A developer account at developers.tiktok.com (log in with the ClippingCartelHQ TikTok).
+2. An app with: icon, description, category, **website URL, Terms of Service URL, Privacy Policy URL** (Claude
+   will publish these as simple free GitHub Pages), products **Login Kit** + **Content Posting API**, scopes
+   `user.info.basic` + `video.upload`, a redirect URL (Claude provides), and a short **demo video** of the flow.
+3. Submit the app for review (TikTok approves the scopes; typically days). Then a one-time sign-in gives the
+   refresh token (secret `TIKTOK_REFRESH_TOKEN`, with `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`).
 
 ## 7. X (prepared, needs your approval: pay per use)
 Code is ready (`publisher.X`). X API has no free posting tier; it is pay-per-use credits bought with a card

@@ -340,4 +340,25 @@ clipper.done_redo(rs, {"id": "m#redo-fit"})  # not marked as a redo moment: unto
 assert len(rs["redo"]) == 2
 clipper.done_redo(rs, {"id": "m#redo-fit", "redo": True})
 assert [r["moment"]["id"] for r in rs["redo"]] == ["n#redo-full"]
+# Private publishing test: YouTube upload forced private (even with PUBLISH_MODE=live), Instagram sign-in only.
+import publish_test  # noqa: E402
+os.environ["PUBLISH_MODE"] = "live"
+calls_pt, msgs_pt = {}, []
+class PY(publisher.Backend):
+    name = "y"
+    def available(self): return True
+    def whoami(self): return "ClippingCartelHQ"
+    def publish(self, platform, video, text, meta):
+        calls_pt[platform] = meta; return {"id": "v1", "url": "https://www.youtube.com/shorts/v1", "privacy": meta["visibility"]}
+class PI(PY):
+    def whoami(self): return "@clippingcartelhq"
+    def publish(self, *a): raise AssertionError("Instagram must never be posted in the private test")
+class Off(publisher.Backend):
+    def available(self): return False
+publisher.DIRECT.update(youtube=PY(), instagram=PI(), x=Off(), tiktok=Off())
+publish_test.tg = lambda m, **kw: msgs_pt.append(kw["data"]["text"])
+assert publish_test.main() == 0
+assert calls_pt["youtube"]["visibility"] == "private" and list(calls_pt) == ["youtube"]
+assert "https://www.youtube.com/shorts/v1 [private]" in msgs_pt[0] and "@clippingcartelhq" in msgs_pt[0], msgs_pt
+assert os.environ["PUBLISH_MODE"] == "test"
 print("publish tests passed")
