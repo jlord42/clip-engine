@@ -131,4 +131,21 @@ assert st["publish"]["a"]["caption"] == "No way he hit that https://x.y\n\n#C", 
 assert not st.get("asks") and st["publish"]["a"]["file_url"] == "https://f/a.mp4"
 assert st["done"]["b"]["status"] == "redo" and st["redo"][0]["moment"]["layout"] == "fit" and st["redo"][0]["moment"]["id"] == "m2#redo-fit"
 assert any("Publishing now" in r.get("text", "") for r in replies)
+# Postiz read-back: PUBLISHED gives the live link, ERROR raises with the platform's reason; one list call per run.
+calls = []
+class PR:
+    status_code = 200
+    def __init__(self, d): self.d = d
+    def json(self): return self.d
+publisher.requests.get = lambda url, **kw: calls.append(url) or PR({"posts": [
+    {"id": "p1", "state": "PUBLISHED", "releaseURL": "https://www.tiktok.com/@c/video/1"},
+    {"id": "p2", "state": "ERROR", "error": "Daily active user quota reached"}]})
+os.environ["POSTIZ_API_KEY"] = "postizkey-123456"
+pz = publisher.Postiz()
+assert pz.resolve("tiktok", {"id": "p1", "status": "processing"})["url"] == "https://www.tiktok.com/@c/video/1"
+try:
+    pz.resolve("tiktok", {"id": "p2", "status": "processing"}); raise AssertionError("ERROR state must raise")
+except RuntimeError as e:
+    assert "quota" in str(e)
+assert pz.resolve("x", {"id": "p3", "status": "processing"})["status"] == "processing" and len(calls) == 1
 print("publish tests passed")

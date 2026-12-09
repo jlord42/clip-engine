@@ -345,19 +345,24 @@ class Postiz(Backend):
         first = r[0] if isinstance(r, list) and r else r
         return {"id": first.get("postId") or first.get("id"), "url": None, "status": "processing", "via": "postiz"}
 
+    _listed = None  # one GET /posts per run: Postiz allows 30 API calls per hour
+
     def resolve(self, platform, post):
-        """Read the post back; Postiz stores the platform's link as releaseURL once it is live."""
-        day = 86400
-        r = ok(requests.get(f"{self.api()}/posts", headers=self.h(), timeout=30, params={
-            "startDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * day)),
-            "endDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + day))})).json()
-        items = r.get("posts", r) if isinstance(r, dict) else r
-        for p in items or []:
-            if p.get("id") == post["id"] or p.get("group") == post["id"]:
-                if p.get("releaseURL"):
-                    post.update(url=p["releaseURL"], status="posted")
-                elif p.get("state") == "ERROR" or p.get("error"):
-                    raise RuntimeError(f"Postiz could not publish: {scrub(p.get('error') or p.get('state'))}")
+        """Read the post back (GET /posts, checked 2026-12-09): `state` QUEUE/PUBLISHED/ERROR/DRAFT, `releaseURL`
+        = the live post's link, `error` = the platform's rejection message."""
+        if Postiz._listed is None:
+            day = 86400
+            r = ok(requests.get(f"{self.api()}/posts", headers=self.h(), timeout=30, params={
+                "startDate": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - 7 * day)),
+                "endDate": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() + day))})).json()
+            Postiz._listed = {p.get("id"): p for p in (r.get("posts", []) if isinstance(r, dict) else r or [])}
+        p = Postiz._listed.get(post["id"])
+        if not p:
+            return post
+        if p.get("state") == "ERROR":
+            raise RuntimeError(f"{NAMES[platform]} rejected it via Postiz: {scrub(p.get('error') or 'no reason given')}")
+        if p.get("state") == "PUBLISHED":
+            post.update(status="posted", url=p.get("releaseURL") or None)
         return post
 
 

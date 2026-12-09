@@ -9,12 +9,18 @@ Status legend: ⬜ to do · ✅ done · ⏸ optional.
 
 ## A. Essential
 
-### A1. Choose the publishing route (decision card in the project thread) ⬜
-TikTok and YouTube keep every post from an unaudited personal app **private** until the platform audits the app
-(weeks, often refused for personal tools). Postiz's apps are already approved, so Postiz is the only route to public
-TikTok/YouTube posts now. Cost: Postiz Standard $29/month, 7-day free trial (checked 2026-12-09, docs.postiz.com).
+### A1. Publishing route: option C chosen 2026-12-09 (Postiz first, direct APIs in parallel). **No payment authorised.** ⬜
+Postiz facts checked 2026-12-09 (docs.postiz.com, postiz.com/pricing):
+- Standard $29/month (5 channels); 7-day trial on every plan; API included in the trial.
+- **The trial needs a payment card and charges it automatically on day 7** unless cancelled before day 7.
+  So the trial itself needs your explicit OK; Claude will not start it.
+- API supports video posts to TikTok (Direct Post), Instagram (Reels), YouTube (title + visibility) and X, and
+  `GET /posts` returns each post's state (QUEUE/PUBLISHED/ERROR), the platform's error and `releaseURL` (live link).
+- Risk: GitHub issue #1854 (reported Aug 2026 by a competitor's blog, not confirmed) says TikTok Direct Post on
+  Postiz Cloud sometimes fails with "Daily active user quota reached". Postiz does not document whether its Cloud
+  TikTok app is audited. Only a real test settles it.
 
-### A2. Connect the four accounts in Postiz (if A1 = Postiz) ⬜ ~10 minutes, one time
+### A2. Connect the four accounts in Postiz (only after you approve the trial) ⏸ ~10 minutes, one time
 1. Go to https://postiz.com → **Start free trial**. Sign up with the ClippingCartelHQ email (not your personal one).
 2. Instagram must be a **professional** account first: Instagram app → Settings → *Account type and tools* →
    *Switch to professional account* → Creator. (Free; keeps your posts the same.)
