@@ -3,7 +3,11 @@ import os
 import pathlib
 import tempfile
 
+import time
 import publisher
+publisher._orig_backend_for = publisher.backend_for
+
+_now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
 import submit
 
 # Captions: required tags survive, platform limits hold.
@@ -87,7 +91,7 @@ with tempfile.TemporaryDirectory() as d:
     publisher.run_queue(s4, camp, lambda job, text: None)
     assert s4["publish"]["w"]["posts"]["tiktok"]["status"] == "queued" and s4["publish"]["w"]["posts"]["tiktok"]["tries"] == 1
     class Rej(Fake):
-        def resolve(self, platform, post): raise RuntimeError("TikTok rejected: spam")
+        def resolve(self, platform, post): raise publisher.Rejected("TikTok rejected: spam")
     publisher.by_name = lambda n: Rej()
     s5 = {"publish": {"v": {"campaign": "C", "caption": "c", "file_ref": "supabase:clips/u.mp4", "posts": {
         "x": {"status": "processing", "backend": "fake", "tries": 1, "at": "2026-12-09T00:00:00Z"}}}}}
@@ -95,12 +99,28 @@ with tempfile.TemporaryDirectory() as d:
     n5 = []
     publisher.run_queue(s5, camp, lambda job, text: n5.append(text))
     assert s5["publish"]["v"]["posts"]["x"]["status"] == "gave_up" and "spam" in n5[0] and s5["publish"]["v"]["finished"]
+    class Blip(Fake):  # a network error while asking is not a rejection: it may be live, ask again
+        def resolve(self, platform, post): raise RuntimeError("502 Bad Gateway")
+    publisher.by_name = lambda n: Blip()
+    s6 = {"publish": {"u": {"campaign": "C", "caption": "c", "file_ref": "r", "platforms": ["x"], "posts": {
+        "x": {"status": "processing", "backend": "fake", "tries": 1, "at": _now()}}}}}
+    publisher.run_queue(s6, camp, lambda job, text: None)
+    assert s6["publish"]["u"]["posts"]["x"]["status"] == "processing" and not s6["publish"]["u"].get("finished")
     publisher.by_name = lambda n: yt if n == "fake" else None
 
     # Analytics + estimate (CPM campaign, 20k views on one platform = $20).
     publisher.refresh_stats(s, camp)
     assert s["clips"]["k"]["views"]["youtube"]["views"] == 20000 and s["clips"]["k"]["earnings_est_usd"] == 20.0
     assert publisher.refresh_stats(s, camp) == 0  # not again within 6 hours
+    s["stats_at"] = 0
+    s["publish"]["k"]["posts"]["youtube"]["at"] = "2026-01-01T00:00:00Z"
+    s["clips"]["k"]["views"] = {}
+    publisher.refresh_stats(s, camp)
+    assert s["clips"]["k"]["views"] == {}  # posts older than 30 days are no longer polled (quota / X cost)
+    s["publish"]["k"]["approved_at"] = "2026-01-01T00:00:00Z"
+    old_jobs = {"publish": {"k": s["publish"]["k"], "new": {"finished": True, "approved_at": _now()}}}
+    publisher.forget_old(old_jobs)
+    assert list(old_jobs["publish"]) == ["new"]
     assert publisher.estimate({"payment": {"type": "pool"}}, {}) is None
 
     # Submission: without a Whop token the owner gets one message with a button; never marked submitted on its own.
@@ -197,7 +217,8 @@ def spost(url, **kw):
     if "/object/list/" in url:
         fresh = _t.strftime("%Y-%m-%dT%H:%M:%S", _t.gmtime())
         return SR([{"name": "p.mp4", "created_at": fresh}, {"name": "old.mp4", "created_at": "2026-01-01T00:00:00"},
-                   {"name": "gone.mp4", "created_at": fresh}])
+                   {"name": "gone.mp4", "created_at": _t.strftime("%Y-%m-%dT%H:%M:%S", _t.gmtime(_t.time() - 5 * 3600))},
+                   {"name": "justmade.mp4", "created_at": fresh}])
     return SR({"Key": "clips/k.mp4"})
 deleted2 = []
 import time as _t  # noqa: E402
@@ -245,6 +266,28 @@ publisher.run_queue({"publish": {"k": {"campaign": "C", "caption": "c", "file_re
                     [{"name": "C", "platforms": ["Instagram Reels", "X"]}], lambda job, text: None)
 assert got["instagram"].startswith("https://proj.supabase.co/storage/v1/object/sign/") and got["x"] is None
 for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY"):
+    del os.environ[k]
+
+# Instagram: once media_publish succeeded, a failed link lookup leaves it "processing" (never uploaded twice).
+real_ig = publisher.Instagram()
+os.environ.update(IG_USER_ID="1", IG_ACCESS_TOKEN="igtoken-123456")
+seq = []
+def igpost(url, **kw):
+    seq.append(url); return SR({"id": "c1"} if url.endswith("/media") else {"id": "m1"})
+def igget(url, **kw):
+    if kw.get("params", {}).get("fields") == "permalink":
+        return SR({"error": "boom"}, 500)
+    return SR({"status_code": "FINISHED"})
+SR.request = type("Q", (), {"method": "GET"})()
+SR.url = "https://graph.facebook.com/x"
+publisher.requests.post, publisher.requests.get = igpost, igget
+post = real_ig.publish("instagram", "v", "t", {"signed_url": "https://signed"})
+assert post == {"id": "m1", "url": None, "status": "processing"} and sum(u.endswith("/media_publish") for u in seq) == 1
+# Instagram direct is skipped without the private store (falls to Postiz or "not connected").
+publisher.backend_for = publisher.__dict__["_orig_backend_for"]
+os.environ.pop("POSTIZ_API_KEY", None)
+assert publisher.backend_for("instagram") is None
+for k in ("IG_USER_ID", "IG_ACCESS_TOKEN"):
     del os.environ[k]
 
 # Redo queue: an entry leaves only once handled.

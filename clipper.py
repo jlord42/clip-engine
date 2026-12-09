@@ -1099,7 +1099,8 @@ def after_approval(s, campaigns):
     for step, fn in (("publish", lambda: publisher.run_queue(s, campaigns, notify, tg_file, save_state)),
                      ("submit", lambda: submit.run(s, campaigns, tg, CHAT)),
                      ("stats", lambda: publisher.refresh_stats(s, campaigns)),
-                     ("clip store cleanup", lambda: publisher.prune(s))):
+                     ("clip store cleanup", lambda: publisher.prune(s)),
+                     ("forget old records", lambda: publisher.forget_old(s))):
         try:
             fn()
         except Exception as e:
@@ -1152,6 +1153,7 @@ def main():
                 count(views, "unknown" if v is None else "1000+" if v >= 1000 else "500-999" if v >= 500
                       else "100-499" if v >= 100 else "50-99" if v >= 50 else "<50")
                 if m["id"] in seen:
+                    done_redo(s, m)
                     count(funnel, "already done"); continue
                 if failed.get(m["id"], 0) >= 2:
                     done_redo(s, m)

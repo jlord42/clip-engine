@@ -32,6 +32,10 @@ NAMES = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube Short
 MAX_TRIES = 3
 
 
+class Rejected(RuntimeError):
+    """The platform (or Postiz) definitely refused the post. Anything else while waiting is retried."""
+
+
 def scrub(text):
     """Remove every credential value from text before it is logged or sent to Telegram."""
     text = str(text)
@@ -154,13 +158,21 @@ class Instagram(Backend):
             if st.get("status_code") == "FINISHED":
                 break
             if st.get("status_code") in ("ERROR", "EXPIRED"):
-                raise RuntimeError(f"Instagram processing {st.get('status_code')}: {st.get('status')}")
+                raise Rejected(f"Instagram processing {st.get('status_code')}: {st.get('status')}")
             time.sleep(10)
         else:
             raise RuntimeError("Instagram still processing after 5 minutes")
         m = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media_publish", data={**tok, "creation_id": c["id"]}, timeout=60)).json()
-        link = ok(requests.get(f"{self.API}/{m['id']}", params={**tok, "fields": "permalink"}, timeout=30)).json()
-        return {"id": m["id"], "url": link.get("permalink"), "status": "posted"}
+        return self.resolve(platform, {"id": m["id"], "url": None, "status": "processing"})  # it is live from here
+
+    def resolve(self, platform, post):
+        try:
+            link = ok(requests.get(f"{self.API}/{post['id']}", timeout=30,
+                                   params={"access_token": ENV("IG_ACCESS_TOKEN"), "fields": "permalink"})).json()
+            post.update(url=link.get("permalink"), status="posted")
+        except Exception as e:  # live but link unknown: ask again next run, never upload again
+            print(f"Instagram permalink lookup failed: {scrub(e)[:200]}")
+        return post
 
     def stats(self, platform, post):
         tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
@@ -257,7 +269,13 @@ class TikTok(Backend):
                 "username": info.get("creator_username")}
         if privacy == "SELF_ONLY":
             post["warning"] = "TikTok posted it private (app not audited yet)"
-        return self.resolve(platform, post)
+        try:
+            return self.resolve(platform, post)
+        except Rejected:
+            raise
+        except Exception as e:  # uploaded: keep it "processing" so the next run only asks for its status
+            print(f"TikTok status check failed: {scrub(e)[:200]}")
+            return post
 
     def resolve(self, platform, post):
         h = self.token()
@@ -271,7 +289,7 @@ class TikTok(Backend):
                 post["status"] = "posted"
                 return post
             if d.get("status") == "FAILED":
-                raise RuntimeError(f"TikTok publish failed: {d.get('fail_reason')}")
+                raise Rejected(f"TikTok publish failed: {d.get('fail_reason')}")
             time.sleep(10)
         return post  # still processing: next run asks again
 
@@ -304,7 +322,8 @@ class Postiz(Backend):
     def channels(self):
         if self._channels is None:
             got = ok(requests.get(f"{self.api()}/integrations", headers=self.h(), timeout=30)).json()
-            Postiz._channels = [c for c in got if not c.get("disabled")]
+            got = got.get("integrations", []) if isinstance(got, dict) else got
+            Postiz._channels = [c for c in got if isinstance(c, dict) and not c.get("disabled")]
         return self._channels
 
     def channel(self, platform):
@@ -358,7 +377,7 @@ class Postiz(Backend):
         if not p:
             return post
         if p.get("state") == "ERROR":
-            raise RuntimeError(f"{NAMES[platform]} rejected it via Postiz: {scrub(p.get('error') or 'no reason given')}")
+            raise Rejected(f"{NAMES[platform]} rejected it via Postiz: {scrub(p.get('error') or 'no reason given')}")
         if p.get("state") == "PUBLISHED":
             post.update(status="posted", url=p.get("releaseURL") or None)
         return post
@@ -370,8 +389,8 @@ POSTIZ = Postiz()
 
 def backend_for(platform):
     """Direct API first (free), Postiz second. None = not connected."""
-    if DIRECT[platform].available():
-        return DIRECT[platform]
+    if DIRECT[platform].available() and (platform != "instagram" or STORE.available()):
+        return DIRECT[platform]  # Instagram direct needs the private store for its signed link
     if POSTIZ.available() and POSTIZ.connected(platform):
         return POSTIZ
     return None
@@ -488,7 +507,8 @@ def prune(s, max_days=RETENTION_DAYS):
     for f in STORE.listing():
         key = f["name"].removesuffix(".mp4")
         made = time.mktime(time.strptime(f.get("created_at", "")[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
-        if key not in keep or time.time() - made > max_days * 86400:
+        age = time.time() - made
+        if (key not in keep and age > 3 * 3600) or age > max_days * 86400:  # 3 h grace: another run may own it
             old.append(f["name"])
     STORE.delete(old)
     return len(old)
@@ -578,7 +598,7 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
                     if post["status"] == "posted":
                         report.append(f"✅ {NAMES[p]}: {post.get('url') or 'posted (link pending)'}")
                     elif age > PROCESSING_HOURS * 3600:
-                        raise RuntimeError(f"still not live after {PROCESSING_HOURS} h; check the account")
+                        raise Rejected(f"still not live after {PROCESSING_HOURS} h; check the account")
                     continue
                 if time.time() - started > RUN_BUDGET:
                     continue  # next run carries on
@@ -604,9 +624,12 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
                               f"{post.get('url') or 'uploading, link on the next run'}{note}")
             except Exception as e:
                 post["error"] = scrub(e)[:300]
-                if post["status"] == "processing":  # the platform rejected it after upload, or it never went live
-                    post["status"] = "gave_up"
-                    report.append(f"❌ {NAMES[p]}: {post['error']}")
+                if post["status"] == "processing":
+                    if isinstance(e, Rejected):  # the platform refused it after upload, or it never went live
+                        post["status"] = "gave_up"
+                        report.append(f"❌ {NAMES[p]}: {post['error']}")
+                    else:  # network trouble while asking: it may well be live, ask again next run
+                        print(f"Status check {key} {p} failed: {post['error']}")
                 elif post.get("tries", 0) >= MAX_TRIES:
                     post["status"] = "gave_up"
                     report.append(f"❌ {NAMES[p]}: gave up after {MAX_TRIES} tries: {post['error']}")
@@ -629,6 +652,19 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
 # ---------- analytics ----------
 
 STATS_EVERY = 6 * 3600
+STATS_DAYS = 30
+KEEP_JOBS_DAYS = 45  # finished publish records are dropped after this (the clips ledger keeps the summary)
+
+
+def age_days(stamp):
+    if not stamp:
+        return 1e9
+    return (time.time() - time.mktime(time.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")) + time.timezone) / 86400
+
+
+def forget_old(s):
+    for key in [k for k, j in s.get("publish", {}).items() if j.get("finished") and age_days(j.get("approved_at")) > KEEP_JOBS_DAYS]:
+        del s["publish"][key]
 
 
 def refresh_stats(s, campaigns):
@@ -640,8 +676,8 @@ def refresh_stats(s, campaigns):
     by_c, n = {c["name"]: c for c in campaigns}, 0
     for key, job in s.get("publish", {}).items():
         for p, post in job.get("posts", {}).items():
-            if post.get("status") != "posted" or not post.get("id"):
-                continue
+            if post.get("status") != "posted" or not post.get("id") or age_days(post.get("at")) > STATS_DAYS:
+                continue  # campaigns count views in the first weeks; older reads only cost quota (and money on X)
             b = by_name(post.get("backend"))
             if not b or b is POSTIZ:
                 continue  # Postiz's public API has no per-post statistics (checked 2026-12-09)

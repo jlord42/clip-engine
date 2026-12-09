@@ -19,7 +19,10 @@ User-visible changes, newest first. Routine "Update clip state" commits are omit
   make; UGC/app/logo/sound/repost campaigns marked poor fit), with the reasons in Telegram. `test_scout.py`.
 - Review fixes: state saved after every upload (no double posts), Postiz outages retry instead of "not connected",
   platform rejections reported, 20-min publishing budget per run, redo kept until made, link replies still clip,
-  clip store pruned (7 days / unneeded).
+  clip store pruned (7 days / unneeded). Second review: a live Instagram/TikTok post is never uploaded again when
+  its link lookup fails; network errors while waiting are retried, only real rejections give up; stats only for
+  posts under 30 days (X reads cost money); finished records dropped after 45 days; Instagram direct needs the
+  private store, else Postiz.
 - `test_publish.py` (offline). Owner checklist: `docs/SETUP_CHECKLIST.md`.
 
 ## 2026-12-08
