@@ -2,6 +2,33 @@
 
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
+## 2026-12-09
+- **Test mode** (default): every clip shows "TEST MODE"; YouTube/TikTok uploads private, Instagram/X held.
+- Instagram now uses Instagram Login (graph.instagram.com, no Facebook Page); token renewed weekly into the private
+  Supabase table `app_tokens`. `connections-check` workflow verifies each account without posting. X stats daily.
+- **Publishing on approval** (`publisher.py`): Approve now queues the clip for every platform its campaign allows.
+  Backends: direct YouTube Data API, Instagram Graph API, X API v2 (OAuth 1.0a), TikTok Content Posting API, and
+  Postiz for all four; first connected one wins (direct first). Live links come back in Telegram and are stored.
+  Unconnected platforms are reported as "not connected", never skipped silently. Retries 3× then reports once.
+- **Private clip store:** finished clips go to a private Supabase bucket (checked private, 1-hour signed URLs only for
+  Instagram, deleted after use / 7 days); without Supabase only the bot's Telegram copy (≤ 20 MB) is used.
+  Preview runs no longer push .mp4 files to the public `previews` branch (5 old ones removed). Supabase project
+  `clippingcartelhq` (free) + private bucket `clips` created; `storage-check` workflow tests it live.
+- **Approval shows the distribution:** every clip lists Approve = publish to TikTok/Instagram/YouTube Shorts/X
+  yes/no, the caption and the campaign's restrictions; approval publishes only to those platforms.
+- **Telegram controls:** ✏️ Edit caption (reply with the new first line) and 🔁 Redo (same moment, next template).
+- **Submission step** (`submit.py`): Whop API when configured, else a "📮 Submit now" message with a Submitted button.
+- **Views + earnings:** stats every 6 h from YouTube/Instagram/X/TikTok APIs into `clips[key].views`; CPM estimate.
+- Daily scout ranks campaigns by an opportunity score (pay, money left per clipper, fit with what the bot can
+  make; UGC/app/logo/sound/repost campaigns marked poor fit), with the reasons in Telegram. `test_scout.py`.
+- Review fixes: state saved after every upload (no double posts), Postiz outages retry instead of "not connected",
+  platform rejections reported, 20-min publishing budget per run, redo kept until made, link replies still clip,
+  clip store pruned (7 days / unneeded). Second review: a live Instagram/TikTok post is never uploaded again when
+  its link lookup fails; network errors while waiting are retried, only real rejections give up; stats only for
+  posts under 30 days (X reads cost money); finished records dropped after 45 days; Instagram direct needs the
+  private store, else Postiz.
+- `test_publish.py` (offline). Owner checklist: `docs/SETUP_CHECKLIST.md`.
+
 ## 2026-12-08
 - Content categories with own weights, lengths and default templates; speech/audio/visual signals; penalties,
   evidence, confidence and `rule-based` basis on every score; repeat detection; `state.clips` performance ledger.

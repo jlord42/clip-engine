@@ -2,6 +2,17 @@
 
 Newest first. Format: date · decision · why.
 
+- 2026-12-09 · Free route only: direct YouTube + Instagram first, TikTok prepared, X only after cost approval; no Postiz · owner.
+- 2026-12-09 · Test mode by default (repo variable PUBLISH_MODE unset): YouTube/TikTok private, Instagram/X not posted; clips approved in test mode never go public later · owner: no public posts until an approved controlled live test.
+- 2026-12-09 · Instagram via "Instagram Login" dashboard token (no Facebook Page), refreshed weekly into the private Supabase table app_tokens · simplest one-time step for a phone-first owner; a rotating token can't live in the public repo.
+
+- 2026-12-09 · Publishing goes through one interface (`publisher.py`) with direct official APIs first and Postiz as the paid fallback · owner wants all four platforms automated without depending on one provider; TikTok/YouTube direct posts stay private until audited.
+- 2026-12-09 · A platform reported "not connected" for a clip is never auto-posted later · the owner may have posted it by hand: avoids duplicates.
+- 2026-12-09 · Finished clips are stored privately: Supabase private bucket (free plan) with 1-hour signed URLs only for Instagram; without Supabase, only the bot's Telegram copy. Never GitHub releases/branches · owner: no public clip URLs before approval. R2 rejected for now: needs a billing checkout.
+- 2026-12-09 · Approval covers only the platforms shown on the clip (snapshot in `pending.platforms`, intersected with the campaign's current list); a campaign without a platform list publishes nowhere · owner: no silent extra platforms.
+- 2026-12-09 · Submission via Whop API only when proven; otherwise a one-tap Telegram prompt, recorded only on Whop's id or the owner's press · never fabricate submissions.
+- 2026-12-09 · Supersedes 2026-12-07 "Buffer free plan, not Postiz": owner now wants automated publishing; Postiz trial put to the owner as a decision (Buffer's API cannot upload video yet).
+
 - 2026-12-07 · Every clip must be 1080×1920 with square pixels and ≤ 2% stretch, checked in code before sending · owner requirement.
 - 2026-12-07 · Claude never joins campaigns; the owner joins in Whop, then Claude switches the config on · account access.
 

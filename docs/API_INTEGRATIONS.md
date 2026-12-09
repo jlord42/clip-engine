@@ -11,9 +11,10 @@
 | YouTube discovery | ⚠️ possible (see below), not built | Claude |
 | YouTube download from GitHub | ❌ blocked by YouTube's bot check (not bypassed) | needs a home machine or campaign files |
 | Video processing | ✅ split + full templates, captions, -14 LUFS | done |
-| Buffer | ❌ not connected | owner |
-| Automated publishing | ❌ not built (manual posting by design) | see below |
-| Published-URL / views / earnings tracking | ❌ not built | Claude (next) |
+| Buffer | ❌ not connected (API can't upload video yet, 2026-12-09) | — |
+| Automated publishing | ✅ built 2026-12-09 (`publisher.py`), ❌ no account connected yet | owner: docs/SETUP_CHECKLIST.md |
+| Published-URL / views / earnings tracking | ✅ built (URLs from each platform, stats every 6 h); waits for a connection | — |
+| Campaign submission | ⚠️ Whop API route built, unproven; Telegram "Submit now" prompt meanwhile | owner: first real post proves it |
 
 | Service | Used for | Auth | Notes |
 |---|---|---|---|

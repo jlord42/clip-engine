@@ -41,3 +41,22 @@ Classes: **1** already installed and working · **2** installed/integrated now �
   model + token and ideally a GPU → worker/home machine. Today `full` crops on the largest face; two-person and
   active-speaker framing are not built.
 - **Audio event detection** (YAMNet/PANNs laughter, class 4): heavy. Today: laughter words + loudness jumps.
+
+## 2026-12-09: publishing, submission, infrastructure (verified against vendor docs this day)
+| Tool / service | Class | Verdict |
+|---|---|---|
+| Postiz Cloud public API | 2 (needs owner's OK, $29/mo) | `POST /public/v1/upload` + `POST /public/v1/posts` (`type: now`), `GET /integrations`; 30 post-creations/hour; API on every paid plan (Standard $29, 5 channels, 7-day trial). TikTok `DIRECT_POST`, YouTube title/visibility, Instagram reels, X all supported. Built as `publisher.Postiz`. No per-post stats in the public API → views come from direct APIs. UNVERIFIED until a key exists: the `GET /posts` shape used to read `releaseURL`. |
+| Postiz self-hosted (AGPL) | 4 | Free but needs an always-on server plus our own approved TikTok/YouTube apps: no gain over direct APIs. |
+| YouTube Data API v3 `videos.insert` | 2 | Built (`publisher.YouTube`). Free quota. Unverified projects upload **private** until the API audit; consent screen must be "In production" or refresh tokens die in 7 days. |
+| Instagram Graph API (Facebook Login, Page token) | 2 | Built (`publisher.Instagram`). Needs a professional account linked to a Facebook Page and a public video URL (clip store). Page tokens don't expire. 50-100 API posts/24 h. |
+| X API v2 (pay-per-use) | 2 (paid per post) | Built (`publisher.X`): chunked `/2/media/upload/{initialize,append,finalize}` + `/2/tweets`, OAuth 1.0a (tokens don't expire; signer tested against X's documented example). ~$0.015/post. UNVERIFIED: OAuth 1.0a on the v2 media endpoints (docs show OAuth 2 examples). |
+| TikTok Content Posting API | 2 (private until audit) | Built (`publisher.TikTok`): creator_info → init FILE_UPLOAD → PUT → status/fetch. Unaudited apps are forced to `SELF_ONLY`; `TIKTOK_AUDITED=1` repo variable after the audit. |
+| Buffer API (GraphQL, all plans incl. Free since 2026-05-27) | 3 | Free option, but its roadmap lists video/binary upload and TikTok URL pulls as in progress. Test before building. |
+| Whop `POST /api/v1/bounty_submissions` | 3 | Official submission endpoint; needs a **user** OAuth token with `bounty:submission:create` (account API keys can't submit). Built as `submit.whop_submit`, used when `whop_bounty_id` + `WHOP_USER_TOKEN` exist. Not yet proven that Content Rewards campaigns are Whop bounties. |
+| Playwright (submission via browser) | 4 | Possible only with the owner's own logged-in session stored as a secret; selectors unknown until a campaign page is seen logged in; must stop at any CAPTCHA/MFA. Only if the Whop API route fails. |
+| Supabase | 4 | Not needed yet: `state.json` committed each run is persistent and versioned. Worth it with a dashboard (free tier). Supabase MCP is connected to this project for when it is. |
+| Vercel | 4 | Dashboard hosting once there are real earnings to show. Not a video worker. |
+| Local / home worker | 4 (owner hardware) | Only for YouTube-only sources (GitHub IPs are bot-checked). `RUNNER=self-hosted` path exists, untested (BUGS #6). |
+| Supabase Storage (private bucket) | 2 (free plan, needs owner's project + key) | Chosen clip store: free 1 GB, 50 MB/file, 5 GB egress/month; private buckets, signed URLs via `POST /storage/v1/object/sign`. Built as `publisher.Store` (plain REST, no SDK). Free projects pause after 1 week of inactivity (hourly runs should keep it active: UNVERIFIED that storage calls count). |
+| Cloudflare R2 | 5 for now | 10 GB free, but enabling it goes through a billing checkout: needs the owner's approval to add a card. |
+| GitHub release assets / branches | 5 | Public in this repo: never used for clips (replaced 2026-12-09 before merge). |

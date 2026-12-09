@@ -304,6 +304,11 @@ assert "#JasonTheWeen" in j["caption"] and "#TJR" not in j["caption"] and "X" in
 assert "#TJR" in tj["caption"] and "Jason" not in tj["caption"] and "Not on X" in tj["checklist"], tj
 assert "X" not in tj["checklist"].split("\n")[0], tj  # TJR posting list has no X
 assert sorted(rendered.values()) == ["full", "split"], rendered  # each campaign used its own template
+# Every clip shows exactly where Approve will publish it; the approval only covers those platforms.
+assert j["platforms"] == ["tiktok", "x"] and tj["platforms"] == ["tiktok", "instagram", "youtube"], (j, tj)
+shown = [d.get("caption", "") for d in sent2 if "Approve = publish to" in d.get("caption", "")]
+assert len(shown) == 2 and any("X: no" in c and "Instagram: yes" in c for c in shown), shown
+assert any("X: yes" in c and "YouTube Shorts: no" in c and "Jason rule" in c for c in shown), shown
 assert "Status JasonTheWeen: 1 awaiting approval" in out2.getvalue() and "Status TJR: 1 awaiting approval" in out2.getvalue()
 
 # Viral engine wired in: a long source yields distinct, scored, sentence-aligned sections.

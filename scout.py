@@ -31,7 +31,34 @@ def campaigns(page):
         out.append({"org": m["org"].strip(), "title": m["title"].strip(), "url": m["url"], "left": left,
                     "budget": money(m["budget"]), "clippers": clippers, "rate": m["rate"].replace("⁩", ""),
                     "per_clipper": left / (clippers + 1)})
-    return sorted(out, key=lambda c: -c["per_clipper"])
+    for c in out:
+        c.update(opportunity(c))
+    return sorted(out, key=lambda c: -c["score"])
+
+
+# What our pipeline can actually produce from GitHub today (Twitch, campaign files) vs. what it can't (YouTube-only
+# sources, faces on camera, app demos). Words are matched in the campaign title.
+FITS = {"stream": 15, "twitch": 15, "kick": 8, "gaming": 12, "fortnite": 12, "podcast": 10, "clip": 8, "highlights": 8}
+MISFITS = {"ugc": -40, "app": -25, "logo": -30, "sound": -30, "music": -20, "song": -20, "repost": -40,
+           "slideshow": -30, "faceless": 0, "voiceover": -15}
+
+
+def rate_usd(rate):
+    m = re.search(r"\$([\d.]+)", rate or "")
+    return float(m[1]) if m else 0.0
+
+
+def opportunity(c):
+    """0-100: money (rate, budget left per clipper) + fit with what the engine can make. Evidence, not prediction."""
+    rate, words = rate_usd(c["rate"]), re.findall(r"[a-z]+", c["title"].lower())
+    money_pts = min(40, rate * 20) + min(30, c["per_clipper"] / 50)  # $2/1K = 40; $1,500 left per clipper = 30
+    fit = sum(v for k, v in FITS.items() if k in words) + sum(v for k, v in MISFITS.items() if k in words)
+    score = max(0, min(100, round(money_pts + 15 + max(-60, min(30, fit)))))
+    why = [f"${rate:g}/1K", f"${c['per_clipper']:,.0f} left per clipper"]
+    why += [f"fits ({', '.join(k for k in FITS if k in words)})"] if any(k in words for k in FITS) else []
+    why += [f"poor fit ({', '.join(k for k in MISFITS if k in words and MISFITS[k])})"] if any(
+        k in words and MISFITS[k] for k in MISFITS) else []
+    return {"score": score, "why": "; ".join(why)}
 
 
 def main():
@@ -42,10 +69,11 @@ def main():
     if not best:
         print("No campaigns parsed: the page layout may have changed")
         return
-    lines = ["🔎 Best open clipping campaigns (money left ÷ clippers in it):", ""]
+    lines = ["🔎 Best open clipping campaigns (opportunity score: pay + money left per clipper + fit with what "
+             "the bot can make):", ""]
     for i, c in enumerate(best, 1):
-        lines.append(f"{i}. {c['title']} ({c['org']})\n   {c['rate']}/1K · ${c['left']:,.0f} left · "
-                     f"{c['clippers']} clippers · ≈${c['per_clipper']:,.0f} each\n   {c['url']}")
+        lines.append(f"{i}. {c['title']} ({c['org']}) · score {c['score']}\n   {c['rate']}/1K · ${c['left']:,.0f} left · "
+                     f"{c['clippers']} clippers\n   {c['why']}\n   {c['url']}")
     lines.append("\nWant one? Tell Claude which, and it sets up the rules + sources.")
     tg("sendMessage", data={"chat_id": CHAT, "text": "\n".join(lines)[:4096], "disable_web_page_preview": "true"})
     print(f"Sent {len(best)} campaigns")
