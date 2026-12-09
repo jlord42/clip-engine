@@ -82,11 +82,13 @@ def handle_telegram(s, campaigns):
             counts["messages"] += 1
             text = msg.get("text", "")
             to = str((msg.get("reply_to_message") or {}).get("message_id", ""))
-            if text and (key := s.get("edits", {}).pop(to, None) or next(
-                    (k for k, p in s["pending"].items() if str(p.get("msg_id")) == to), None)):
+            # A reply to the "new caption?" prompt, or a link-free reply to a clip, is a new caption. A pasted link
+            # is always a link to clip, even when Telegram attached it as a reply.
+            if text and (key := s.get("edits", {}).pop(to, None) or (not LINK.search(text) and next(
+                    (k for k, p in s["pending"].items() if str(p.get("msg_id")) == to), None))):
                 if key in s["pending"]:  # a reply to a clip (or to its "new caption?" prompt) = the new caption
                     item = s["pending"][key]
-                    tags = item["caption"].split("\n\n", 1)[1] if "\n\n" in item["caption"] else ""
+                    tags = " ".join(next((c.get("tags", []) for c in campaigns if c["name"] == item["campaign"]), []))
                     item["caption"] = f"{text.strip()}\n\n{tags}".strip()
                     if key in s.get("clips", {}):
                         s["clips"][key]["hook"] = text.strip()
@@ -152,10 +154,13 @@ def handle_telegram(s, campaigns):
                                                     f"Caption:\n\n{item['caption']}"})
                 else:
                     publisher.drop(rest)
-            elif kind in ("ok", "no") and rest not in s["done"]:
+            elif kind in ("ok", "no", "ed", "rd") and rest not in s["done"] and rest not in s["pending"]:
                 counts["stale"] += 1
                 tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
                                         "text": "⚠️ That clip was replaced in a redo. Use the newer clips' buttons."})
+            elif kind in ("ed", "rd") and rest in s["done"]:
+                tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                        "text": f"⚠️ That clip is already {s['done'][rest].get('status')}, so it can't be changed."})
         save_state(s)  # after each update, so a crash never replays it
     print("Telegram: " + ", ".join(f"{v} {k}" for k, v in counts.items()) + f"; {len(s['pending'])} clips awaiting approval")
 
@@ -1060,6 +1065,12 @@ def check_campaigns(campaigns):
     return problems
 
 
+def done_redo(s, m):
+    """A redo leaves the queue only once it was made or found unusable; errors keep it for the next run."""
+    if m.get("redo"):
+        s["redo"] = [r for r in s.get("redo", []) if r["moment"]["id"] != m["id"]]
+
+
 def tg_file(file_id, dst):
     """Download a file the bot sent earlier (Telegram allows bots up to 20 MB)."""
     path = tg("getFile", data={"file_id": file_id})["file_path"]
@@ -1077,9 +1088,10 @@ def after_approval(s, campaigns):
     def notify(job, text):
         tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": job.get("msg_id"), "allow_sending_without_reply": "true",
                                 "disable_web_page_preview": "true", "text": f"[{job['campaign']}] Publishing\n{text}"})
-    for step, fn in (("publish", lambda: publisher.run_queue(s, campaigns, notify, tg_file)),
+    for step, fn in (("publish", lambda: publisher.run_queue(s, campaigns, notify, tg_file, save_state)),
                      ("submit", lambda: submit.run(s, campaigns, tg, CHAT)),
-                     ("stats", lambda: publisher.refresh_stats(s, campaigns))):
+                     ("stats", lambda: publisher.refresh_stats(s, campaigns)),
+                     ("clip store cleanup", lambda: publisher.prune(s))):
         try:
             fn()
         except Exception as e:
@@ -1116,8 +1128,7 @@ def main():
         count = lambda d, k: d.__setitem__(k, d.get(k, 0) + 1)  # noqa: E731
         try:
             matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
-            redo = [r["moment"] for r in s.get("redo", []) if r["campaign"] == campaign["name"]]
-            s["redo"] = [r for r in s.get("redo", []) if r["campaign"] != campaign["name"]]
+            redo = [{**r["moment"], "redo": True} for r in s.get("redo", []) if r["campaign"] == campaign["name"]]
             source = itertools.chain(redo, moments(campaign, links))  # owner-requested redos first
             if PREVIEW_CLIP_IDS:  # re-render chosen clips (e.g. ones awaiting approval) to inspect them
                 ids = "&".join(f"id={i}" for i in PREVIEW_CLIP_IDS)
@@ -1135,8 +1146,9 @@ def main():
                 if m["id"] in seen:
                     count(funnel, "already done"); continue
                 if failed.get(m["id"], 0) >= 2:
+                    done_redo(s, m)
                     count(funnel, "failed twice"); continue
-                if v is not None and v < campaign.get("min_views", 50):
+                if v is not None and v < campaign.get("min_views", 50) and not m.get("redo"):
                     count(funnel, "below min_views"); continue
                 count(games, m.get("game_id") or "-")
                 if made >= MAX_PER_RUN or made_here >= campaign.get("max_per_run", MAX_PER_RUN) \
@@ -1145,12 +1157,14 @@ def main():
                 tries += 1
                 try:
                     make_and_send(m, campaign, s)
+                    done_redo(s, m)
                     s["seen"].append(m["id"])  # only successes; a failed clip gets one more try next run
                     made += 1
                     made_here += 1
                     count(funnel, "sent")
                 except NotUsable as e:  # won't change on retry: skip for good
                     s["seen"].append(m["id"])
+                    done_redo(s, m)
                     count(funnel, "skipped: " + re.sub(r" \(.*", "", str(e)))
                     print(f"Skipped {m['url']}: {e}")
                 except Exception as e:  # one bad clip must not stop the run

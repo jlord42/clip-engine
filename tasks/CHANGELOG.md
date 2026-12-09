@@ -14,6 +14,9 @@ User-visible changes, newest first. Routine "Update clip state" commits are omit
 - **Views + earnings:** stats every 6 h from YouTube/Instagram/X/TikTok APIs into `clips[key].views`; CPM estimate.
 - Daily scout ranks campaigns by an opportunity score (pay, money left per clipper, fit with what the bot can
   make; UGC/app/logo/sound/repost campaigns marked poor fit), with the reasons in Telegram. `test_scout.py`.
+- Review fixes: state saved after every upload (no double posts), Postiz outages retry instead of "not connected",
+  platform rejections reported, 20-min publishing budget per run, redo kept until made, link replies still clip,
+  clip store pruned (7 days / unneeded).
 - `test_publish.py` (offline). Owner checklist: `docs/SETUP_CHECKLIST.md`.
 
 ## 2026-12-08

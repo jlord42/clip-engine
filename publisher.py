@@ -314,10 +314,8 @@ class Postiz(Backend):
         return bool(ENV("POSTIZ_API_KEY"))
 
     def connected(self, platform):
-        try:
-            return self.channel(platform) is not None
-        except Exception:
-            return False
+        """True/False from Postiz's channel list. A failed request raises (an outage is not "not connected")."""
+        return self.channel(platform) is not None
 
     def settings(self, platform, meta, ch):
         if platform == "x":
@@ -443,6 +441,21 @@ def drop(key):
         print(f"Clip store cleanup failed for {key}: {scrub(e)}")
 
 
+def prune(s, max_days=7):
+    """Delete stored clips nobody needs any more: not pending, not waiting to publish, or older than max_days."""
+    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
+        return 0
+    keep = set(s.get("pending", {})) | {k for k, j in s.get("publish", {}).items() if not j.get("finished")}
+    n = 0
+    for a in store_release().get("assets", []):
+        key = a["name"].removesuffix(".mp4")
+        age = time.time() - time.mktime(time.strptime(a["created_at"], "%Y-%m-%dT%H:%M:%SZ")) + time.timezone
+        if key not in keep or age > max_days * 86400:
+            requests.delete(a["url"], headers=gh_headers(), timeout=30)
+            n += 1
+    return n
+
+
 def fetch(item, dst, tg_file=None):
     """Get the finished clip back: clip store first, then Telegram's copy."""
     if item.get("file_url"):
@@ -463,11 +476,24 @@ def platforms_for(campaign):
     return [PLATFORMS[p] for p in campaign.get("platforms", []) if p in PLATFORMS] or list(NAMES)
 
 
-def run_queue(s, campaigns, notify, tg_file=None):
+PROCESSING_HOURS = 24  # a post still "processing" after this long is reported and given up
+RUN_BUDGET = 20 * 60  # seconds of publishing per run, so the hourly job never hits its 50-minute timeout
+
+
+def headline_of(caption, tags):
+    """The post's own words: the caption without the campaign's tag line (an edited caption may have paragraphs)."""
+    tail = " ".join(tags)
+    return caption[:-len(tail)].rstrip() if tail and caption.endswith(tail) else caption.strip()
+
+
+def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
     """Publish every approved clip to each of its campaign's platforms. Idempotent: a platform that was posted is
-    never posted again; failures retry on later runs up to MAX_TRIES, then are reported once."""
+    never posted again (state is saved straight after each upload); failures retry on later runs up to MAX_TRIES,
+    then are reported once."""
     by_name_c = {c["name"]: c for c in campaigns}
     queue = s.setdefault("publish", {})
+    started = time.time()
+    now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
     for key, job in list(queue.items()):
         campaign = by_name_c.get(job["campaign"], {"name": job["campaign"]})
         posts = job.setdefault("posts", {})
@@ -477,6 +503,7 @@ def run_queue(s, campaigns, notify, tg_file=None):
             job.update(finished=True, posts={p: {"status": "manual"} for p in platforms_for(campaign)})
             notify(job, "This clip was made before auto-publishing existed, so its file wasn't kept: post this one "
                         "by hand from Telegram. Clips sent from now on publish themselves.")
+            save(s)
             continue
         # not_connected is final for this clip: the owner was told to post it by hand, so connecting a platform
         # later must not post it a second time.
@@ -486,39 +513,46 @@ def run_queue(s, campaigns, notify, tg_file=None):
             post = posts.setdefault(p, {"status": "queued", "tries": 0})
             try:
                 if post["status"] == "processing":
+                    age = time.time() - time.mktime(time.strptime(post.get("at", now()), "%Y-%m-%dT%H:%M:%SZ")) + time.timezone
                     b = by_name(post.get("backend"))
                     if b:
                         post.update(b.resolve(p, post))
-                        if post["status"] == "posted":
-                            report.append(f"✅ {NAMES[p]}: {post.get('url') or 'posted (link pending)'}")
+                    if post["status"] == "posted":
+                        report.append(f"✅ {NAMES[p]}: {post.get('url') or 'posted (link pending)'}")
+                    elif age > PROCESSING_HOURS * 3600:
+                        raise RuntimeError(f"still not live after {PROCESSING_HOURS} h; check the account")
                     continue
-                b = backend_for(p)
+                if time.time() - started > RUN_BUDGET:
+                    continue  # next run carries on
+                post["tries"] = post.get("tries", 0) + 1  # every attempt counts, including a failed connection check
+                b = backend_for(p)  # a Postiz outage raises here and counts as a failed try, not "not connected"
                 if not b:
-                    if post["status"] != "not_connected":
-                        post["status"] = "not_connected"
-                        report.append(f"⏸ {NAMES[p]}: not connected yet, post it by hand for now")
+                    post["status"] = "not_connected"
+                    report.append(f"⏸ {NAMES[p]}: not connected yet, post it by hand for now")
                     continue
                 if video is None:
                     WORK.mkdir(exist_ok=True)
                     video = fetch(job, WORK / f"{key}_pub.mp4", tg_file)
-                headline = job["caption"].split("\n\n")[0]
                 tags = campaign.get("tags", [])
-                meta = {"title": youtube_title(headline, tags), "tags": tags, "public_url": job.get("file_url"),
-                        "visibility": campaign.get("visibility", "public")}
-                post["tries"] += 1
-                post.update(b.publish(p, str(video), post_text(p, headline, tags), meta), backend=b.name,
-                            at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), error=None)
+                headline = headline_of(job["caption"], tags)
+                meta = {"title": youtube_title(headline.splitlines()[0], tags), "tags": tags,
+                        "public_url": job.get("file_url"), "visibility": campaign.get("visibility", "public")}
+                post.update(b.publish(p, str(video), post_text(p, headline, tags), meta), backend=b.name, at=now(), error=None)
+                save(s)  # recorded before anything else can fail: a crash now can't cause a second post
                 note = f" ⚠️ {post['warning']}" if post.get("warning") else ""
                 report.append(f"{'✅' if post['status'] == 'posted' else '⏳'} {NAMES[p]} via {b.name}: "
                               f"{post.get('url') or 'uploading, link on the next run'}{note}")
             except Exception as e:
                 post["error"] = scrub(e)[:300]
-                if post.get("tries", 0) >= MAX_TRIES:
+                if post["status"] == "processing":  # the platform rejected it after upload, or it never went live
+                    post["status"] = "gave_up"
+                    report.append(f"❌ {NAMES[p]}: {post['error']}")
+                elif post.get("tries", 0) >= MAX_TRIES:
                     post["status"] = "gave_up"
                     report.append(f"❌ {NAMES[p]}: gave up after {MAX_TRIES} tries: {post['error']}")
                 else:
-                    post["status"] = "queued" if post["status"] != "processing" else "processing"
-                    print(f"Publish {key} {p} failed (try {post.get('tries')}): {post['error']}")
+                    print(f"Publish {key} {p} failed (try {post['tries']}): {post['error']}")
+            save(s)
         if report:
             notify(job, "\n".join(report))
         if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected") for p in platforms_for(campaign)):
@@ -528,6 +562,7 @@ def run_queue(s, campaigns, notify, tg_file=None):
         if key in s.get("clips", {}):  # performance ledger
             s["clips"][key]["posts"] = {p: {k: v for k, v in post.items() if k in ("url", "id", "status", "backend", "at", "privacy")}
                                         for p, post in posts.items()}
+        save(s)
     return queue
 
 

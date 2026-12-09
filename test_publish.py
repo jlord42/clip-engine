@@ -74,6 +74,29 @@ with tempfile.TemporaryDirectory() as d:
     publisher.run_queue(old, camp, lambda job, text: notes.append(text))
     assert old["publish"]["o"]["posts"]["x"]["status"] == "manual" and sum("before auto-publishing" in n for n in notes) == 1
 
+    # Saved right after each upload (a crash later in the run can't cause a second post).
+    saves = []
+    s3 = {"publish": {"z": {"campaign": "C", "caption": "Line one\nline two\n\n#C", "file_url": "https://f/z.mp4"}}}
+    yt.calls.clear()
+    publisher.run_queue(s3, camp, lambda job, text: None, save=lambda st: saves.append(st["publish"]["z"]["posts"].get("youtube", {}).get("status")))
+    assert "posted" in saves and yt.calls[0][1] == "Line one\nline two\n\n#C #Shorts"  # edited multi-line caption kept whole
+
+    # A Postiz outage is a failed try, not "not connected"; a platform rejection after upload is reported once.
+    publisher.backend_for = lambda p: (_ for _ in ()).throw(RuntimeError("Postiz 429"))
+    s4 = {"publish": {"w": {"campaign": "C", "caption": "c\n\n#C", "file_url": "u"}}}
+    publisher.run_queue(s4, camp, lambda job, text: None)
+    assert s4["publish"]["w"]["posts"]["tiktok"]["status"] == "queued" and s4["publish"]["w"]["posts"]["tiktok"]["tries"] == 1
+    class Rej(Fake):
+        def resolve(self, platform, post): raise RuntimeError("TikTok rejected: spam")
+    publisher.by_name = lambda n: Rej()
+    s5 = {"publish": {"v": {"campaign": "C", "caption": "c", "file_url": "u", "posts": {
+        "x": {"status": "processing", "backend": "fake", "tries": 1, "at": "2026-12-09T00:00:00Z"}}}}}
+    publisher.backend_for = lambda p: None
+    n5 = []
+    publisher.run_queue(s5, camp, lambda job, text: n5.append(text))
+    assert s5["publish"]["v"]["posts"]["x"]["status"] == "gave_up" and "spam" in n5[0] and s5["publish"]["v"]["finished"]
+    publisher.by_name = lambda n: yt if n == "fake" else None
+
     # Analytics + estimate (CPM campaign, 20k views on one platform = $20).
     publisher.refresh_stats(s, camp)
     assert s["clips"]["k"]["views"]["youtube"]["views"] == 20000 and s["clips"]["k"]["earnings_est_usd"] == 20.0
@@ -125,12 +148,22 @@ def fake_tg(method, **kw):
         return script.pop(0)
     return {"message_id": 777} if method == "sendMessage" else {}
 clipper.tg = fake_tg
-clipper.handle_telegram(st, [{"name": "C"}])
-clipper.handle_telegram(st, [{"name": "C"}])
+clipper.handle_telegram(st, [{"name": "C", "tags": ["#C"]}])
+clipper.handle_telegram(st, [{"name": "C", "tags": ["#C"]}])
 assert st["publish"]["a"]["caption"] == "No way he hit that https://x.y\n\n#C", st["publish"]["a"]  # reply = caption, not a link paste
 assert not st.get("asks") and st["publish"]["a"]["file_url"] == "https://f/a.mp4"
 assert st["done"]["b"]["status"] == "redo" and st["redo"][0]["moment"]["layout"] == "fit" and st["redo"][0]["moment"]["id"] == "m2#redo-fit"
 assert any("Publishing now" in r.get("text", "") for r in replies)
+
+# A link pasted as a reply to a clip is still a link to clip (not a caption); Edit/Redo on a finished clip says so.
+st["pending"]["c"] = {"campaign": "C", "caption": "c\n\n#C", "msg_id": 200}
+replies.clear()
+script.append([{"update_id": 5, "message": {"chat": {"id": 42}, "message_id": 201, "text": "https://twitch.tv/videos/1",
+                                            "reply_to_message": {"message_id": 200}}},
+               {"update_id": 6, "callback_query": {"id": "q", "data": "ed:a", "message": {"chat": {"id": 42}, "message_id": 100}}}])
+clipper.handle_telegram(st, [{"name": "C", "tags": ["#C"]}])
+assert st["pending"]["c"]["caption"] == "c\n\n#C" and list(st["asks"].values())[0]["url"] == "https://twitch.tv/videos/1"
+assert any("already approved" in r.get("text", "") for r in replies)
 # Postiz read-back: PUBLISHED gives the live link, ERROR raises with the platform's reason; one list call per run.
 calls = []
 class PR:
@@ -148,4 +181,24 @@ try:
 except RuntimeError as e:
     assert "quota" in str(e)
 assert pz.resolve("x", {"id": "p3", "status": "processing"})["status"] == "processing" and len(calls) == 1
+# Clip store cleanup: keeps pending / unpublished clips younger than 7 days, deletes the rest.
+import time as _t  # noqa: E402
+os.environ.update(GITHUB_TOKEN="ghtoken-123456", GITHUB_REPOSITORY="o/r")
+fresh = _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime())
+assets = [{"name": n, "url": f"https://api/{n}", "created_at": c} for n, c in
+          [("p.mp4", fresh), ("q.mp4", fresh), ("old.mp4", "2026-01-01T00:00:00Z"), ("gone.mp4", fresh)]]
+deleted = []
+publisher.requests.get = lambda url, **kw: PR({"assets": assets, "upload_url": "u{x}"})
+publisher.requests.delete = lambda url, **kw: deleted.append(url)
+assert publisher.prune({"pending": {"p": {}, "old": {}}, "publish": {"q": {}, "done": {"finished": True}}}) == 2
+assert sorted(deleted) == ["https://api/gone.mp4", "https://api/old.mp4"]
+for k in ("GITHUB_TOKEN", "GITHUB_REPOSITORY"):
+    del os.environ[k]
+
+# Redo queue: an entry leaves only once handled.
+rs = {"redo": [{"campaign": "C", "moment": {"id": "m#redo-fit"}}, {"campaign": "C", "moment": {"id": "n#redo-full"}}]}
+clipper.done_redo(rs, {"id": "m#redo-fit"})  # not marked as a redo moment: untouched
+assert len(rs["redo"]) == 2
+clipper.done_redo(rs, {"id": "m#redo-fit", "redo": True})
+assert [r["moment"]["id"] for r in rs["redo"]] == ["n#redo-full"]
 print("publish tests passed")
