@@ -19,7 +19,10 @@ KEY = "zz-storage-check"
 
 def main():
     if not (os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_KEY")):
-        print("SKIPPED: SUPABASE_URL / SUPABASE_SERVICE_KEY secrets are not set yet")
+        print("SKIPPED: secrets not visible to this run "
+              f"(SUPABASE_URL set: {bool(os.environ.get('SUPABASE_URL'))}, "
+              f"SUPABASE_SERVICE_KEY set: {bool(os.environ.get('SUPABASE_SERVICE_KEY'))}). "
+              "They must be repository secrets under Settings > Secrets and variables > Actions.")
         return 0
     st, results = publisher.Store(), []
 
