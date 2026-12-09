@@ -79,5 +79,81 @@
       "Audience at least 50% USA/CA/AU/UK/NZ, account in a matching niche",
       "Pays once a video passes 5,000 views and is approved; submit the link on Whop within 30 minutes"
     ]
+  },
+  {
+    "name": "CORE Gaming",
+    "active": false,
+    "joined": false,
+    "category": "gaming streamer",
+    "layout": "auto",
+    "vod_analysis": "engine",
+    "max_source_minutes": 120,
+    "max_clips_per_source": 8,
+    "max_per_run": 5,
+    "videos": [],
+    "payment": {
+      "type": "cpm",
+      "usd_per_1k": 1.0,
+      "min_views_per_video": 10000,
+      "max_payout_per_clip_usd": 500
+    },
+    "platforms": [
+      "TikTok",
+      "Instagram Reels",
+      "YouTube Shorts",
+      "X"
+    ],
+    "id": "reach-core-gaming-15k",
+    "creator": "CORE",
+    "url": "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/c/campaigns/229a8097-20f5-4cb6-9cc9-1441ab073836",
+    "budget_usd": 19408.98,
+    "deadline": null,
+    "tags": [
+      "#CORE"
+    ],
+    "notes": "Hopvisor 2026-12-09: $17,022 left, 15 creators, ~$795/day burn. Source: Lacy or Stableronaldo's Fortnite Chapter 8 streams on Dec 6 (links in the campaign resources). Exact hashtags: check the rules doc after joining.",
+    "rules": [
+      "Clips must come from Lacy or Stableronaldo's Fortnite Chapter 8 streams on Dec 6",
+      "Audience at least 50% USA/CA/AU/UK/NZ; dedicated clipping page recommended",
+      "Pays from 10,000 views per video ($1 per 1K, max $500 per video); submit on Whop within 30 minutes"
+    ]
+  },
+  {
+    "name": "Ohnepixel x Caedrel",
+    "active": false,
+    "joined": false,
+    "category": "gaming streamer",
+    "layout": "auto",
+    "vod_analysis": "engine",
+    "max_source_minutes": 120,
+    "max_clips_per_source": 8,
+    "max_per_run": 5,
+    "videos": [],
+    "payment": {
+      "type": "cpm",
+      "usd_per_1k": 1.0,
+      "min_views_per_video": 10000,
+      "max_payout_per_clip_usd": 500
+    },
+    "platforms": [
+      "TikTok",
+      "Instagram Reels",
+      "YouTube Shorts",
+      "X"
+    ],
+    "id": "reach-ohnepixel-caedrel-10k",
+    "creator": "OhnePixel",
+    "url": "https://b4e0vdqv6zgqeqj4pfgm.apps.whop.com/c/campaigns/27dc87fe-37d7-41d9-ada0-80d475175c53",
+    "budget_usd": 10000,
+    "deadline": null,
+    "tags": [
+      "#OhnePixel"
+    ],
+    "notes": "Hopvisor 2026-12-09: $9,085 left, 24 creators, ~$483/day burn. Source: OhnePixel or Caedrel's Fortnite co-stream on Dec 7 (links in resources). Exact hashtags: check the rules doc after joining.",
+    "rules": [
+      "Clips must come from OhnePixel or Caedrel's Fortnite co-stream on Dec 7",
+      "Audience at least 50% USA/CA/AU/UK/NZ; dedicated clipping page recommended",
+      "Pays from 10,000 views per video ($1 per 1K, max $500 per video); submit on Whop within 30 minutes"
+    ]
   }
 ]
