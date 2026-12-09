@@ -5,6 +5,7 @@ Run once per scheduled job (Windows Task Scheduler or GitHub Actions). State liv
 Keys come from environment variables or a local .env file (KEY=value lines).
 """
 import hashlib
+import itertools
 import json
 import os
 import pathlib
@@ -15,6 +16,8 @@ import datetime as dt
 
 import requests
 
+import publisher
+import submit
 import viral
 
 ROOT = pathlib.Path(__file__).parent
@@ -78,6 +81,19 @@ def handle_telegram(s, campaigns):
         if msg and str(msg["chat"]["id"]) == CHAT:
             counts["messages"] += 1
             text = msg.get("text", "")
+            to = str((msg.get("reply_to_message") or {}).get("message_id", ""))
+            if text and (key := s.get("edits", {}).pop(to, None) or next(
+                    (k for k, p in s["pending"].items() if str(p.get("msg_id")) == to), None)):
+                if key in s["pending"]:  # a reply to a clip (or to its "new caption?" prompt) = the new caption
+                    item = s["pending"][key]
+                    tags = item["caption"].split("\n\n", 1)[1] if "\n\n" in item["caption"] else ""
+                    item["caption"] = f"{text.strip()}\n\n{tags}".strip()
+                    if key in s.get("clips", {}):
+                        s["clips"][key]["hook"] = text.strip()
+                    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": msg["message_id"],
+                                            "text": f"✏️ Caption updated. It will be posted as:\n\n{item['caption']}"})
+                save_state(s)
+                continue
             layout = next((w for w in ("full", "split", "fit") if re.search(rf"\b{w}\b", LINK.sub("", text), re.I)), None)
             for url in LINK.findall(text):
                 ask_campaign(s, url, layout, campaigns, msg["message_id"])
@@ -97,16 +113,45 @@ def handle_telegram(s, campaigns):
                     s.setdefault("links", []).append({**ask, "campaign": name, "added": time.time()})
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
                                             "text": f"📥 Queued for {name}. Clips come on the next run (within the hour)."})
-            elif item := s["pending"].pop(rest, None):  # approve / reject a clip
+            elif kind == "sb":  # owner confirms a campaign submission done by hand
+                if submit.mark_submitted(s, rest):
+                    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                            "text": "📮 Recorded as submitted."})
+            elif kind == "ed" and rest in s["pending"]:  # edit caption: ask for the new text as a reply
+                r = tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                            "text": "✏️ Reply to this message with the new caption (first line of the post; "
+                                                    "the campaign's hashtags are kept).",
+                                            "reply_markup": json.dumps({"force_reply": True})})
+                s.setdefault("edits", {})[str((r or {}).get("message_id", ""))] = rest
+            elif kind == "rd" and (item := s["pending"].pop(rest, None)):  # redo: same moment, next template
+                counts["rejected"] += 1
+                s["done"][rest] = {**item, "status": "redo"}
+                if rest in s.get("clips", {}):
+                    s["clips"][rest]["status"] = "redo"
+                publisher.drop(rest)
+                if m := item.get("moment"):
+                    order = ["split", "full", "fit"]
+                    nxt = order[(order.index(item.get("layout")) + 1) % 3] if item.get("layout") in order else "full"
+                    m = {**m, "layout": nxt, "id": f"{m['id'].split('#')[0]}#redo-{nxt}"}
+                    s.setdefault("redo", []).append({"campaign": item["campaign"], "moment": m})
+                    tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
+                                            "text": f"🔁 Re-making it with the {nxt} template on the next run."})
+            elif kind in ("ok", "no") and (item := s["pending"].pop(rest, None)):  # approve / reject a clip
                 approved = kind == "ok"
                 counts["approved" if approved else "rejected"] += 1
                 s["done"][rest] = {**item, "status": "approved" if approved else "rejected"}
                 if rest in s.get("clips", {}):
                     s["clips"][rest]["status"] = s["done"][rest]["status"]
-                if approved:
+                if approved:  # approval is the go-ahead to publish: queue it for every platform the campaign allows
+                    s.setdefault("publish", {})[rest] = {k: item[k] for k in ("campaign", "caption", "file_url", "tg_file_id",
+                                                                             "msg_id", "source") if k in item}
+                    s["publish"][rest]["approved_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
                     tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
-                                            "text": f"✅ Ready to post.\n\n{item.get('checklist', '')}\n\n"
-                                                    f"Caption to copy:\n\n{item['caption']}"})
+                                            "text": f"✅ Approved. Publishing now to every connected account; you'll get "
+                                                    f"the live links here.\n\n{item.get('checklist', '')}\n\n"
+                                                    f"Caption:\n\n{item['caption']}"})
+                else:
+                    publisher.drop(rest)
             elif kind in ("ok", "no") and rest not in s["done"]:
                 counts["stale"] += 1
                 tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": q["message"]["message_id"],
@@ -923,7 +968,9 @@ def make_and_send(m, campaign, s):
                                                           "post_caption": caption}, indent=1))
         return
     buttons = {"inline_keyboard": [[{"text": "✅ Approve", "callback_data": f"ok:{key}"},
-                                    {"text": "❌ Reject", "callback_data": f"no:{key}"}]]}
+                                    {"text": "❌ Reject", "callback_data": f"no:{key}"}],
+                                   [{"text": "✏️ Edit caption", "callback_data": f"ed:{key}"},
+                                    {"text": "🔁 Redo", "callback_data": f"rd:{key}"}]]}
     at = f" · from {m['section'][0] // 60}:{m['section'][0] % 60:02d}" if m["section"] else ""
     views = f" · {m['views']} views" if m["views"] is not None else ""
     post = f"\n\n{checklist(campaign)}" if checklist(campaign) else ""
@@ -932,9 +979,14 @@ def make_and_send(m, campaign, s):
              f"{m.get('reason', '')}") if "score" in m else ""
     info = f"[{campaign['name']}] {campaign.get('creator') or m['who']}{views}{at}{span}{score}\n{m['url']}\n\n{caption}{post}"
     with open(dst, "rb") as f:
-        tg("sendVideo", files={"video": f}, data={
+        sent = tg("sendVideo", files={"video": f}, data={
             "chat_id": CHAT, "caption": info[:1024], "supports_streaming": "true",
-            "reply_markup": json.dumps(buttons)})
+            "reply_markup": json.dumps(buttons)}) or {}
+    try:  # keep the finished file for publishing after approval (runners are thrown away)
+        file_url = publisher.stash(dst, key)
+    except Exception as e:
+        file_url = None
+        print(f"Clip store upload failed ({publisher.scrub(e)[:200]}); publishing will use Telegram's copy")
     s.setdefault("clips", {})[key] = {  # performance ledger: one record per sent clip, filled in as it is published
         "campaign": campaign["name"], "creator": campaign.get("creator") or m["who"],
         "category": m.get("category") or viral.category(campaign.get("category")),
@@ -943,7 +995,10 @@ def make_and_send(m, campaign, s):
         "confidence": m.get("confidence"), "hook": m.get("hook") or caption.splitlines()[0], "template": layout,
         "sent": time.strftime("%Y-%m-%d"), "status": "pending", "posts": {}, "views": {}, "earnings_usd": None}
     s["pending"][key] = {"source": m["url"], "campaign": campaign["name"], "caption": caption,
-                         "checklist": checklist(campaign)}
+                         "checklist": checklist(campaign), "layout": layout, "msg_id": sent.get("message_id"),
+                         "tg_file_id": (sent.get("video") or {}).get("file_id"), "file_url": file_url,
+                         "moment": {k: m.get(k) for k in ("id", "url", "title", "who", "views", "section", "game_id",
+                                                          "duration", "created_at", "score", "hook", "reason") if k in m}}
 
 
 def link_moments(link, campaign):
@@ -984,7 +1039,7 @@ CAMPAIGN_KEYS = set(SOURCES) | {
     "name", "active", "max_per_run", "hours", "min_views", "per_video", "clip_seconds", "layout", "face", "cam",
     "gameplay_only", "min_motion", "language", "tags", "fallback_caption", "mask_swears", "platforms", "rules",
     "min_score", "clip_min_seconds", "clip_max_seconds", "max_clips_per_source", "max_source_minutes", "keywords",
-    "vod_analysis",
+    "vod_analysis", "visibility", "submit", "whop_bounty_id",
     # campaign facts, for comparing campaigns (the engine doesn't use them)
     "id", "url", "creator", "category", "payment", "deadline", "budget_usd", "joined", "notes"}
 
@@ -1005,6 +1060,33 @@ def check_campaigns(campaigns):
     return problems
 
 
+def tg_file(file_id, dst):
+    """Download a file the bot sent earlier (Telegram allows bots up to 20 MB)."""
+    path = tg("getFile", data={"file_id": file_id})["file_path"]
+    r = requests.get(f"https://api.telegram.org/file/bot{TG_TOKEN}/{path}", timeout=300)
+    r.raise_for_status()
+    pathlib.Path(dst).write_bytes(r.content)
+    return dst
+
+
+def after_approval(s, campaigns):
+    """Steps 12-14: publish approved clips, submit live links to their campaigns, refresh views and earnings.
+    Each step is isolated: a broken platform never stops clip-making."""
+    print("Publishing connections: " + ", ".join(f"{publisher.NAMES[p]} {v}" for p, v in publisher.health().items()))
+
+    def notify(job, text):
+        tg("sendMessage", data={"chat_id": CHAT, "reply_to_message_id": job.get("msg_id"), "allow_sending_without_reply": "true",
+                                "disable_web_page_preview": "true", "text": f"[{job['campaign']}] Publishing\n{text}"})
+    for step, fn in (("publish", lambda: publisher.run_queue(s, campaigns, notify, tg_file)),
+                     ("submit", lambda: submit.run(s, campaigns, tg, CHAT)),
+                     ("stats", lambda: publisher.refresh_stats(s, campaigns))):
+        try:
+            fn()
+        except Exception as e:
+            print(f"After-approval step {step} failed: {publisher.scrub(e)[:300]}")
+        save_state(s)
+
+
 def main():
     global save_state
     s = load_state()
@@ -1015,6 +1097,7 @@ def main():
         save_state = lambda s: None  # noqa: E731 - a preview run leaves state.json untouched
     else:
         handle_telegram(s, campaigns)
+        after_approval(s, campaigns)
     made = tries = 0
     failed = s.setdefault("failed", {})
     links = s.setdefault("links", [])
@@ -1033,7 +1116,9 @@ def main():
         count = lambda d, k: d.__setitem__(k, d.get(k, 0) + 1)  # noqa: E731
         try:
             matcher_for(campaign)  # a bad reference photo fails the campaign once, not every clip
-            source = moments(campaign, links)
+            redo = [r["moment"] for r in s.get("redo", []) if r["campaign"] == campaign["name"]]
+            s["redo"] = [r for r in s.get("redo", []) if r["campaign"] != campaign["name"]]
+            source = itertools.chain(redo, moments(campaign, links))  # owner-requested redos first
             if PREVIEW_CLIP_IDS:  # re-render chosen clips (e.g. ones awaiting approval) to inspect them
                 ids = "&".join(f"id={i}" for i in PREVIEW_CLIP_IDS)
                 r = requests.get(f"https://api.twitch.tv/helix/clips?{ids}", headers=twitch_headers(), timeout=30)

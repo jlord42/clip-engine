@@ -2,6 +2,18 @@
 
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
+## 2026-12-09
+- **Publishing on approval** (`publisher.py`): Approve now queues the clip for every platform its campaign allows.
+  Backends: direct YouTube Data API, Instagram Graph API, X API v2 (OAuth 1.0a), TikTok Content Posting API, and
+  Postiz for all four; first connected one wins (direct first). Live links come back in Telegram and are stored.
+  Unconnected platforms are reported as "not connected", never skipped silently. Retries 3× then reports once.
+- **Clip store:** finished clips are kept as assets of the `clip-store` release until published or rejected
+  (runners are discarded between runs); fallback = the bot's own Telegram copy (≤ 20 MB).
+- **Telegram controls:** ✏️ Edit caption (reply with the new first line) and 🔁 Redo (same moment, next template).
+- **Submission step** (`submit.py`): Whop API when configured, else a "📮 Submit now" message with a Submitted button.
+- **Views + earnings:** stats every 6 h from YouTube/Instagram/X/TikTok APIs into `clips[key].views`; CPM estimate.
+- `test_publish.py` (offline). Owner checklist: `docs/SETUP_CHECKLIST.md`.
+
 ## 2026-12-08
 - Content categories with own weights, lengths and default templates; speech/audio/visual signals; penalties,
   evidence, confidence and `rule-based` basis on every score; repeat detection; `state.clips` performance ledger.

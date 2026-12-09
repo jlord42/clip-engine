@@ -1,0 +1,571 @@
+"""Unified publishing: one approved clip -> every platform its campaign allows, through whichever connection is set up.
+
+Each platform has a direct, official-API backend (free or pay-per-use) and can also go through Postiz (one paid
+service that already holds approved TikTok/YouTube/Instagram/X apps). The first backend whose credentials exist is
+used. Nothing here runs without the owner's Approve press: clipper.handle_telegram only queues approved clips.
+
+Honesty rules: a post is recorded as "posted" only with the id the platform returned; a URL only when the platform
+or Postiz gave one. A platform with no connection is reported as "not connected", never skipped silently.
+
+Credentials come from environment variables (GitHub Actions secrets). They are never printed: `scrub` hides them.
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import pathlib
+import secrets
+import time
+import urllib.parse
+
+import requests
+
+ROOT = pathlib.Path(__file__).parent
+WORK = ROOT / "work"
+ENV = os.environ.get
+
+# campaigns.json platform names -> internal ids
+PLATFORMS = {"TikTok": "tiktok", "Instagram Reels": "instagram", "Instagram": "instagram",
+             "YouTube Shorts": "youtube", "YouTube": "youtube", "X": "x"}
+NAMES = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube Shorts", "x": "X"}
+MAX_TRIES = 3
+
+
+def scrub(text):
+    """Remove every credential value from text before it is logged or sent to Telegram."""
+    text = str(text)
+    for k, v in os.environ.items():
+        if v and len(v) >= 8 and any(w in k for w in ("TOKEN", "SECRET", "KEY", "PASSWORD")):
+            text = text.replace(v, "***")
+    return text
+
+
+def ok(r):
+    if r.status_code >= 400:
+        raise RuntimeError(f"{r.request.method} {r.url.split('?')[0]} -> {r.status_code}: {scrub(r.text[:400])}")
+    return r
+
+
+# ---------- captions per platform ----------
+
+def hashtags(tags):
+    return [t for t in tags if t.startswith("#")]
+
+
+def post_text(platform, headline, tags, extra_tags=()):
+    """Platform-specific post text built from the clip's hook line and the campaign's required tags.
+    Required tags are never cut; the headline is shortened instead."""
+    tags = list(dict.fromkeys(list(tags) + list(extra_tags)))
+    tail = " ".join(tags)
+    if platform == "x":  # 280 characters, a link would count 23
+        room = 280 - len(tail) - 2
+        head = headline if len(headline) <= room else headline[:max(0, room - 1)].rstrip() + "…"
+        return f"{head}\n\n{tail}".strip()
+    if platform == "youtube":
+        return f"{headline}\n\n{tail} #Shorts".strip()
+    limit = 2200  # TikTok and Instagram captions
+    return f"{headline[:limit - len(tail) - 2]}\n\n{tail}".strip()
+
+
+def youtube_title(headline, tags):
+    """Title max 100 characters; the first required hashtag goes in the title so the campaign tag is visible."""
+    tag = next(iter(hashtags(tags)), "")
+    room = 100 - len(tag) - 1 - len(" #Shorts")
+    head = headline if len(headline) <= room else headline[:room - 1].rstrip() + "…"
+    return f"{head} {tag} #Shorts".replace("  ", " ").strip()
+
+
+# ---------- backends ----------
+
+class Backend:
+    name = "?"
+    platforms = ()
+    needs = ()  # environment variables that must all be set
+
+    def available(self):
+        return all(ENV(k) for k in self.needs)
+
+    def publish(self, platform, video, text, meta):
+        """Upload + publish. Returns {"id", "url" (or None until known), "status": "posted"|"processing"}."""
+        raise NotImplementedError
+
+    def resolve(self, platform, post):
+        """Fill in a URL or final status for a post still processing. Returns the updated post."""
+        return post
+
+    def stats(self, platform, post):
+        """{"views", "likes", "comments", "shares"} where the platform gives them, else {}."""
+        return {}
+
+
+class YouTube(Backend):
+    """YouTube Data API v3 videos.insert. Unaudited Google projects can only upload PRIVATE videos: we detect it."""
+    name, platforms = "youtube-api", ("youtube",)
+    needs = ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN")
+
+    def token(self):
+        r = ok(requests.post("https://oauth2.googleapis.com/token", timeout=30, data={
+            "client_id": ENV("YOUTUBE_CLIENT_ID"), "client_secret": ENV("YOUTUBE_CLIENT_SECRET"),
+            "refresh_token": ENV("YOUTUBE_REFRESH_TOKEN"), "grant_type": "refresh_token"}))
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    def publish(self, platform, video, text, meta):
+        h = self.token()
+        body = {"snippet": {"title": meta["title"], "description": text, "categoryId": meta.get("yt_category", "20"),
+                            "tags": [t.lstrip("#") for t in meta.get("tags", [])][:15]},
+                "status": {"privacyStatus": meta.get("visibility", "public"), "selfDeclaredMadeForKids": False}}
+        size = pathlib.Path(video).stat().st_size
+        r = ok(requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                             headers={**h, "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
+                             json=body, timeout=60))
+        with open(video, "rb") as f:
+            v = ok(requests.put(r.headers["Location"], data=f, headers={**h, "Content-Type": "video/mp4"}, timeout=600)).json()
+        privacy = v.get("status", {}).get("privacyStatus")
+        post = {"id": v["id"], "url": f"https://www.youtube.com/shorts/{v['id']}", "status": "posted", "privacy": privacy}
+        if privacy != meta.get("visibility", "public"):
+            post["warning"] = f"YouTube made it {privacy} (Google project not audited yet)"
+        return post
+
+    def stats(self, platform, post):
+        r = ok(requests.get("https://www.googleapis.com/youtube/v3/videos", headers=self.token(), timeout=30,
+                            params={"part": "statistics,status", "id": post["id"]})).json()
+        if not r.get("items"):
+            return {"removed": True}
+        s, st = r["items"][0]["statistics"], r["items"][0]["status"]
+        return {"views": int(s.get("viewCount", 0)), "likes": int(s.get("likeCount", 0)),
+                "comments": int(s.get("commentCount", 0)), "privacy": st.get("privacyStatus")}
+
+
+class Instagram(Backend):
+    """Instagram Graph API (Facebook Login, Page access token: does not expire). Reels need a public video URL."""
+    name, platforms = "instagram-api", ("instagram",)
+    needs = ("IG_USER_ID", "IG_ACCESS_TOKEN")
+    API = "https://graph.facebook.com/v21.0"
+
+    def publish(self, platform, video, text, meta):
+        if not meta.get("public_url"):
+            raise RuntimeError("Instagram needs the clip at a public URL (clip store not configured)")
+        tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
+        c = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media", timeout=60, data={
+            **tok, "media_type": "REELS", "video_url": meta["public_url"], "caption": text, "share_to_feed": "true"})).json()
+        for _ in range(30):  # Meta: poll about once every 10-60 s, up to 5 minutes
+            st = ok(requests.get(f"{self.API}/{c['id']}", params={**tok, "fields": "status_code,status"}, timeout=30)).json()
+            if st.get("status_code") == "FINISHED":
+                break
+            if st.get("status_code") in ("ERROR", "EXPIRED"):
+                raise RuntimeError(f"Instagram processing {st.get('status_code')}: {st.get('status')}")
+            time.sleep(10)
+        else:
+            raise RuntimeError("Instagram still processing after 5 minutes")
+        m = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media_publish", data={**tok, "creation_id": c["id"]}, timeout=60)).json()
+        link = ok(requests.get(f"{self.API}/{m['id']}", params={**tok, "fields": "permalink"}, timeout=30)).json()
+        return {"id": m["id"], "url": link.get("permalink"), "status": "posted"}
+
+    def stats(self, platform, post):
+        tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
+        r = ok(requests.get(f"{self.API}/{post['id']}/insights", timeout=30,
+                            params={**tok, "metric": "views,likes,comments,shares,saved"})).json()
+        return {d["name"]: d["values"][0]["value"] for d in r.get("data", [])}
+
+
+def oauth1_header(method, url, key, secret, token, token_secret, params=None, nonce=None, ts=None):
+    """OAuth 1.0a HMAC-SHA1 (RFC 5849). JSON and multipart bodies are not signed, query parameters are."""
+    o = {"oauth_consumer_key": key, "oauth_nonce": nonce or secrets.token_hex(16), "oauth_signature_method": "HMAC-SHA1",
+         "oauth_timestamp": str(ts or int(time.time())), "oauth_token": token, "oauth_version": "1.0"}
+    q = lambda s: urllib.parse.quote(str(s), safe="~")  # noqa: E731
+    base_url, _, query = url.partition("?")
+    allp = {**dict(urllib.parse.parse_qsl(query)), **(params or {}), **o}
+    norm = "&".join(f"{k}={v}" for k, v in sorted((q(k), q(v)) for k, v in allp.items()))
+    base = "&".join([method.upper(), q(base_url), q(norm)])
+    sig = base64.b64encode(hmac.new(f"{q(secret)}&{q(token_secret)}".encode(), base.encode(), hashlib.sha1).digest()).decode()
+    o["oauth_signature"] = sig
+    return "OAuth " + ", ".join(f'{q(k)}="{q(v)}"' for k, v in sorted(o.items()))
+
+
+class X(Backend):
+    """X API v2 (pay-per-use credits). OAuth 1.0a user tokens from the developer portal: they do not expire."""
+    name, platforms = "x-api", ("x",)
+    needs = ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET")
+    API = "https://api.x.com/2"
+
+    def auth(self, method, url):
+        return {"Authorization": oauth1_header(method, url, ENV("X_API_KEY"), ENV("X_API_SECRET"),
+                                               ENV("X_ACCESS_TOKEN"), ENV("X_ACCESS_SECRET"))}
+
+    def publish(self, platform, video, text, meta):
+        data = pathlib.Path(video).read_bytes()
+        u = f"{self.API}/media/upload/initialize"
+        mid = ok(requests.post(u, headers=self.auth("POST", u), timeout=60, json={
+            "media_type": "video/mp4", "total_bytes": len(data), "media_category": "tweet_video"})).json()["data"]["id"]
+        chunk = 4 * 1024 * 1024
+        for i in range(0, len(data), chunk):
+            u = f"{self.API}/media/upload/{mid}/append"
+            ok(requests.post(u, headers=self.auth("POST", u), timeout=300,
+                             data={"segment_index": str(i // chunk)}, files={"media": data[i:i + chunk]}))
+        u = f"{self.API}/media/upload/{mid}/finalize"
+        info = ok(requests.post(u, headers=self.auth("POST", u), timeout=60)).json().get("data", {}).get("processing_info")
+        for _ in range(60):
+            if not info or info.get("state") == "succeeded":
+                break
+            if info.get("state") == "failed":
+                raise RuntimeError(f"X video processing failed: {info.get('error')}")
+            time.sleep(min(30, info.get("check_after_secs", 5)))
+            u = f"{self.API}/media/upload?command=STATUS&media_id={mid}"
+            info = ok(requests.get(u, headers=self.auth("GET", u), timeout=30)).json().get("data", {}).get("processing_info")
+        u = f"{self.API}/tweets"
+        t = ok(requests.post(u, headers=self.auth("POST", u), timeout=60,
+                             json={"text": text, "media": {"media_ids": [mid]}})).json()["data"]
+        return {"id": t["id"], "url": f"https://x.com/i/status/{t['id']}", "status": "posted"}
+
+    def stats(self, platform, post):
+        u = f"{self.API}/tweets/{post['id']}?tweet.fields=public_metrics"
+        m = ok(requests.get(u, headers=self.auth("GET", u), timeout=30)).json()["data"]["public_metrics"]
+        return {"views": m.get("impression_count"), "likes": m.get("like_count"), "comments": m.get("reply_count"),
+                "shares": m.get("retweet_count", 0) + m.get("quote_count", 0)}
+
+
+class TikTok(Backend):
+    """TikTok Content Posting API, Direct Post. Until TikTok audits the app every post is forced to SELF_ONLY
+    (private); set TIKTOK_AUDITED=1 once the audit passes."""
+    name, platforms = "tiktok-api", ("tiktok",)
+    needs = ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN")
+    API = "https://open.tiktokapis.com/v2"
+
+    def token(self):
+        r = ok(requests.post(f"{self.API}/oauth/token/", timeout=30, data={
+            "client_key": ENV("TIKTOK_CLIENT_KEY"), "client_secret": ENV("TIKTOK_CLIENT_SECRET"),
+            "grant_type": "refresh_token", "refresh_token": ENV("TIKTOK_REFRESH_TOKEN")})).json()
+        if "access_token" not in r:
+            raise RuntimeError(f"TikTok token refresh failed: {r.get('error_description') or r.get('error')}")
+        return {"Authorization": f"Bearer {r['access_token']}", "Content-Type": "application/json; charset=UTF-8"}
+
+    def publish(self, platform, video, text, meta):
+        h = self.token()
+        info = ok(requests.post(f"{self.API}/post/publish/creator_info/query/", headers=h, timeout=30)).json()["data"]
+        audited = ENV("TIKTOK_AUDITED") == "1"
+        privacy = "PUBLIC_TO_EVERYONE" if audited and "PUBLIC_TO_EVERYONE" in info.get("privacy_level_options", []) else "SELF_ONLY"
+        size = pathlib.Path(video).stat().st_size
+        init = ok(requests.post(f"{self.API}/post/publish/video/init/", headers=h, timeout=60, json={
+            "post_info": {"title": text[:2200], "privacy_level": privacy, "disable_duet": False,
+                          "disable_comment": False, "disable_stitch": False},
+            "source_info": {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}})).json()["data"]
+        with open(video, "rb") as f:
+            ok(requests.put(init["upload_url"], data=f, timeout=600, headers={
+                "Content-Type": "video/mp4", "Content-Range": f"bytes 0-{size - 1}/{size}"}))
+        post = {"id": init["publish_id"], "url": None, "status": "processing", "privacy": privacy,
+                "username": info.get("creator_username")}
+        if privacy == "SELF_ONLY":
+            post["warning"] = "TikTok posted it private (app not audited yet)"
+        return self.resolve(platform, post)
+
+    def resolve(self, platform, post):
+        h = self.token()
+        for _ in range(12):
+            d = ok(requests.post(f"{self.API}/post/publish/status/fetch/", headers=h, timeout=30,
+                                 json={"publish_id": post["id"]})).json()["data"]
+            if d.get("status") == "PUBLISH_COMPLETE":
+                vid = (d.get("publicaly_available_post_id") or [None])[0]  # sic: TikTok's field name
+                if vid:
+                    post.update(video_id=str(vid), url=f"https://www.tiktok.com/@{post.get('username')}/video/{vid}")
+                post["status"] = "posted"
+                return post
+            if d.get("status") == "FAILED":
+                raise RuntimeError(f"TikTok publish failed: {d.get('fail_reason')}")
+            time.sleep(10)
+        return post  # still processing: next run asks again
+
+    def stats(self, platform, post):
+        if not post.get("video_id"):
+            return {}
+        h = self.token()
+        r = ok(requests.post(f"{self.API}/video/query/?fields=view_count,like_count,comment_count,share_count",
+                             headers=h, timeout=30, json={"filters": {"video_ids": [post["video_id"]]}})).json()
+        v = (r.get("data", {}).get("videos") or [{}])[0]
+        return {"views": v.get("view_count"), "likes": v.get("like_count"), "comments": v.get("comment_count"),
+                "shares": v.get("share_count")}
+
+
+class Postiz(Backend):
+    """Postiz public API (Postiz Cloud or self-hosted). Its channels are connected once in the Postiz web app.
+    Postiz publishes asynchronously; the post URL is read back on a later run."""
+    name, platforms = "postiz", ("tiktok", "instagram", "youtube", "x")
+    needs = ("POSTIZ_API_KEY",)
+    PROVIDERS = {"tiktok": ("tiktok",), "instagram": ("instagram", "instagram-standalone"),
+                 "youtube": ("youtube",), "x": ("x",)}
+    _channels = None
+
+    def api(self):
+        return ENV("POSTIZ_URL", "https://api.postiz.com/public/v1").rstrip("/")
+
+    def h(self):
+        return {"Authorization": ENV("POSTIZ_API_KEY")}
+
+    def channels(self):
+        if self._channels is None:
+            got = ok(requests.get(f"{self.api()}/integrations", headers=self.h(), timeout=30)).json()
+            Postiz._channels = [c for c in got if not c.get("disabled")]
+        return self._channels
+
+    def channel(self, platform):
+        return next((c for c in self.channels() if c.get("identifier", c.get("providerIdentifier")) in self.PROVIDERS[platform]), None)
+
+    def available(self):
+        return bool(ENV("POSTIZ_API_KEY"))
+
+    def connected(self, platform):
+        try:
+            return self.channel(platform) is not None
+        except Exception:
+            return False
+
+    def settings(self, platform, meta, ch):
+        if platform == "x":
+            return {"__type": "x", "who_can_reply_post": "everyone"}
+        if platform == "youtube":
+            return {"__type": "youtube", "title": meta["title"], "type": meta.get("visibility", "public"),
+                    "selfDeclaredMadeForKids": "no"}
+        if platform == "tiktok":
+            return {"__type": "tiktok", "privacy_level": "PUBLIC_TO_EVERYONE", "duet": True, "stitch": True,
+                    "comment": True, "autoAddMusic": "no", "brand_content_toggle": False,
+                    "brand_organic_toggle": False, "content_posting_method": "DIRECT_POST"}
+        return {"__type": ch.get("identifier", "instagram"), "post_type": "post"}
+
+    def publish(self, platform, video, text, meta):
+        ch = self.channel(platform)
+        if not ch:
+            raise RuntimeError(f"no {NAMES[platform]} channel connected in Postiz")
+        with open(video, "rb") as f:
+            up = ok(requests.post(f"{self.api()}/upload", headers=self.h(), files={"file": (pathlib.Path(video).name, f, "video/mp4")}, timeout=600)).json()
+        body = {"type": "now", "date": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()), "shortLink": False,
+                "tags": [], "posts": [{"integration": {"id": ch["id"]},
+                                       "value": [{"content": text, "image": [{"id": up["id"], "path": up["path"]}]}],
+                                       "settings": self.settings(platform, meta, ch)}]}
+        r = ok(requests.post(f"{self.api()}/posts", headers=self.h(), json=body, timeout=120)).json()
+        first = r[0] if isinstance(r, list) and r else r
+        return {"id": first.get("postId") or first.get("id"), "url": None, "status": "processing", "via": "postiz"}
+
+    def resolve(self, platform, post):
+        """Read the post back; Postiz stores the platform's link as releaseURL once it is live."""
+        day = 86400
+        r = ok(requests.get(f"{self.api()}/posts", headers=self.h(), timeout=30, params={
+            "startDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * day)),
+            "endDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + day))})).json()
+        items = r.get("posts", r) if isinstance(r, dict) else r
+        for p in items or []:
+            if p.get("id") == post["id"] or p.get("group") == post["id"]:
+                if p.get("releaseURL"):
+                    post.update(url=p["releaseURL"], status="posted")
+                elif p.get("state") == "ERROR" or p.get("error"):
+                    raise RuntimeError(f"Postiz could not publish: {scrub(p.get('error') or p.get('state'))}")
+        return post
+
+
+DIRECT = {"youtube": YouTube(), "instagram": Instagram(), "x": X(), "tiktok": TikTok()}
+POSTIZ = Postiz()
+
+
+def backend_for(platform):
+    """Direct API first (free), Postiz second. None = not connected."""
+    if DIRECT[platform].available():
+        return DIRECT[platform]
+    if POSTIZ.available() and POSTIZ.connected(platform):
+        return POSTIZ
+    return None
+
+
+def by_name(name):
+    return POSTIZ if name == "postiz" else next((b for b in DIRECT.values() if b.name == name), None)
+
+
+def health():
+    """One line per platform: which connection would be used. For the run log and /status."""
+    out = {}
+    for p in NAMES:
+        try:
+            b = backend_for(p)
+            out[p] = b.name if b else "not connected"
+        except Exception as e:
+            out[p] = f"error: {scrub(e)[:120]}"
+    return out
+
+
+# ---------- clip store: keep the rendered file between "sent for approval" and "approved" ----------
+# GitHub Actions runners are thrown away after each run, so the finished clip is kept as an asset of one
+# release ("clip-store") in this repo, deleted after publishing or rejection. Fallback: Telegram's copy (<= 20 MB).
+
+GH = "https://api.github.com"
+STORE_TAG = "clip-store"
+
+
+def gh_headers():
+    return {"Authorization": f"Bearer {ENV('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"}
+
+
+def store_release():
+    repo = ENV("GITHUB_REPOSITORY")
+    r = requests.get(f"{GH}/repos/{repo}/releases/tags/{STORE_TAG}", headers=gh_headers(), timeout=30)
+    if r.status_code == 404:
+        r = requests.post(f"{GH}/repos/{repo}/releases", headers=gh_headers(), timeout=30, json={
+            "tag_name": STORE_TAG, "name": "Clip store (automatic)", "prerelease": True,
+            "body": "Finished clips waiting for approval/publishing. Managed by publisher.py; files are deleted after use."})
+    return ok(r).json()
+
+
+def stash(path, key):
+    """Upload the finished clip; returns its public download URL, or None when no GitHub token is available."""
+    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
+        return None
+    rel = store_release()
+    for a in rel.get("assets", []):
+        if a["name"] == f"{key}.mp4":
+            requests.delete(a["url"], headers=gh_headers(), timeout=30)
+    up = rel["upload_url"].split("{")[0]
+    with open(path, "rb") as f:
+        a = ok(requests.post(f"{up}?name={key}.mp4", data=f, timeout=600,
+                             headers={**gh_headers(), "Content-Type": "video/mp4"})).json()
+    return a["browser_download_url"]
+
+
+def drop(key):
+    if not (ENV("GITHUB_TOKEN") and ENV("GITHUB_REPOSITORY")):
+        return
+    try:
+        for a in store_release().get("assets", []):
+            if a["name"] == f"{key}.mp4":
+                requests.delete(a["url"], headers=gh_headers(), timeout=30)
+    except Exception as e:
+        print(f"Clip store cleanup failed for {key}: {scrub(e)}")
+
+
+def fetch(item, dst, tg_file=None):
+    """Get the finished clip back: clip store first, then Telegram's copy."""
+    if item.get("file_url"):
+        r = requests.get(item["file_url"], timeout=300, stream=True)
+        if r.status_code == 200:
+            with open(dst, "wb") as f:
+                for chunk in r.iter_content(1 << 20):
+                    f.write(chunk)
+            return dst
+    if item.get("tg_file_id") and tg_file:
+        return tg_file(item["tg_file_id"], dst)
+    raise RuntimeError("finished clip not found (clip store and Telegram copy both unavailable)")
+
+
+# ---------- queue ----------
+
+def platforms_for(campaign):
+    return [PLATFORMS[p] for p in campaign.get("platforms", []) if p in PLATFORMS] or list(NAMES)
+
+
+def run_queue(s, campaigns, notify, tg_file=None):
+    """Publish every approved clip to each of its campaign's platforms. Idempotent: a platform that was posted is
+    never posted again; failures retry on later runs up to MAX_TRIES, then are reported once."""
+    by_name_c = {c["name"]: c for c in campaigns}
+    queue = s.setdefault("publish", {})
+    for key, job in list(queue.items()):
+        campaign = by_name_c.get(job["campaign"], {"name": job["campaign"]})
+        posts = job.setdefault("posts", {})
+        if job.get("finished") and not any(p.get("status") == "processing" for p in posts.values()):
+            continue
+        if not (job.get("file_url") or job.get("tg_file_id")) and not posts:
+            job.update(finished=True, posts={p: {"status": "manual"} for p in platforms_for(campaign)})
+            notify(job, "This clip was made before auto-publishing existed, so its file wasn't kept: post this one "
+                        "by hand from Telegram. Clips sent from now on publish themselves.")
+            continue
+        # not_connected is final for this clip: the owner was told to post it by hand, so connecting a platform
+        # later must not post it a second time.
+        todo = [p for p in platforms_for(campaign) if posts.get(p, {}).get("status") not in ("posted", "gave_up", "not_connected")]
+        report, video = [], None
+        for p in todo:
+            post = posts.setdefault(p, {"status": "queued", "tries": 0})
+            try:
+                if post["status"] == "processing":
+                    b = by_name(post.get("backend"))
+                    if b:
+                        post.update(b.resolve(p, post))
+                        if post["status"] == "posted":
+                            report.append(f"✅ {NAMES[p]}: {post.get('url') or 'posted (link pending)'}")
+                    continue
+                b = backend_for(p)
+                if not b:
+                    if post["status"] != "not_connected":
+                        post["status"] = "not_connected"
+                        report.append(f"⏸ {NAMES[p]}: not connected yet, post it by hand for now")
+                    continue
+                if video is None:
+                    WORK.mkdir(exist_ok=True)
+                    video = fetch(job, WORK / f"{key}_pub.mp4", tg_file)
+                headline = job["caption"].split("\n\n")[0]
+                tags = campaign.get("tags", [])
+                meta = {"title": youtube_title(headline, tags), "tags": tags, "public_url": job.get("file_url"),
+                        "visibility": campaign.get("visibility", "public")}
+                post["tries"] += 1
+                post.update(b.publish(p, str(video), post_text(p, headline, tags), meta), backend=b.name,
+                            at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), error=None)
+                note = f" ⚠️ {post['warning']}" if post.get("warning") else ""
+                report.append(f"{'✅' if post['status'] == 'posted' else '⏳'} {NAMES[p]} via {b.name}: "
+                              f"{post.get('url') or 'uploading, link on the next run'}{note}")
+            except Exception as e:
+                post["error"] = scrub(e)[:300]
+                if post.get("tries", 0) >= MAX_TRIES:
+                    post["status"] = "gave_up"
+                    report.append(f"❌ {NAMES[p]}: gave up after {MAX_TRIES} tries: {post['error']}")
+                else:
+                    post["status"] = "queued" if post["status"] != "processing" else "processing"
+                    print(f"Publish {key} {p} failed (try {post.get('tries')}): {post['error']}")
+        if report:
+            notify(job, "\n".join(report))
+        if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected") for p in platforms_for(campaign)):
+            if not job.get("finished"):
+                drop(key)  # every platform is done: the stored file is no longer needed
+            job["finished"] = True
+        if key in s.get("clips", {}):  # performance ledger
+            s["clips"][key]["posts"] = {p: {k: v for k, v in post.items() if k in ("url", "id", "status", "backend", "at", "privacy")}
+                                        for p, post in posts.items()}
+    return queue
+
+
+# ---------- analytics ----------
+
+STATS_EVERY = 6 * 3600
+
+
+def refresh_stats(s, campaigns):
+    """Every 6 hours: read views/likes/comments for each published post into the ledger, and estimate earnings
+    from the campaign's CPM (estimate only: the campaign's approved views and Whop payouts are the real figures)."""
+    if time.time() - s.get("stats_at", 0) < STATS_EVERY:
+        return 0
+    s["stats_at"] = time.time()
+    by_c, n = {c["name"]: c for c in campaigns}, 0
+    for key, job in s.get("publish", {}).items():
+        for p, post in job.get("posts", {}).items():
+            if post.get("status") != "posted" or not post.get("id"):
+                continue
+            b = by_name(post.get("backend"))
+            if not b or b is POSTIZ:
+                continue  # Postiz's public API has no per-post statistics (checked 2026-12-09)
+            try:
+                st = b.stats(p, post)
+            except Exception as e:
+                print(f"Stats {key} {p}: {scrub(e)[:200]}")
+                continue
+            clip = s.setdefault("clips", {}).setdefault(key, {"campaign": job["campaign"], "views": {}})
+            clip.setdefault("views", {})[p] = {**st, "at": time.strftime("%Y-%m-%d")}
+            n += 1
+        clip = s.get("clips", {}).get(key)
+        if clip:
+            clip["earnings_est_usd"] = estimate(by_c.get(job["campaign"], {}), clip.get("views", {}))
+    return n
+
+
+def estimate(campaign, views):
+    pay = campaign.get("payment", {})
+    if pay.get("type") != "cpm":
+        return None  # pool campaigns: share depends on everyone's views; only Whop knows
+    total = 0.0
+    for v in views.values():
+        n = v.get("views") or 0
+        if n >= pay.get("min_views_per_video", 0):
+            total += min(n / 1000 * pay.get("usd_per_1k", 0), pay.get("max_payout_per_clip_usd") or 1e9)
+    return round(total, 2)

@@ -1,0 +1,134 @@
+"""Run: python test_publish.py  (publishing, submission and Telegram controls; no network, no ffmpeg)."""
+import os
+import pathlib
+import tempfile
+
+import publisher
+import submit
+
+# Captions: required tags survive, platform limits hold.
+long = "This is a very long hook line that goes on and on " * 8
+x = publisher.post_text("x", long, ["JasonTheWeen", "#JasonTheWeen"])
+assert len(x) <= 280 and x.endswith("JasonTheWeen #JasonTheWeen"), x
+assert publisher.post_text("youtube", "Hi", ["#TJR"]).endswith("#TJR #Shorts")
+t = publisher.youtube_title(long, ["#TJR"])
+assert len(t) <= 100 and t.endswith("#TJR #Shorts"), t
+assert len(publisher.post_text("tiktok", long * 10, ["#a"])) <= 2200
+
+# OAuth 1.0a: X's documented example request signs to the documented signature.
+h = publisher.oauth1_header("POST", "https://api.twitter.com/1.1/statuses/update.json?include_entities=true",
+                            "xvz1evFS4wEEPTGEFPHBog", "kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw",
+                            "370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb", "LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE",
+                            params={"status": "Hello Ladies + Gentlemen, a signed OAuth request!"},
+                            nonce="kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg", ts=1318622958)
+assert 'oauth_signature="hCtSmYh%2BiHYCEqBWrE7C7hYmtUk%3D"' in h, h
+
+# Secrets never leak into logs or Telegram.
+os.environ["X_API_SECRET"] = "supersecretvalue123"
+assert "supersecretvalue123" not in publisher.scrub("error with supersecretvalue123 inside")
+
+# Nothing configured: every platform reports "not connected".
+for k in list(os.environ):
+    if k.startswith(("POSTIZ", "YOUTUBE", "IG_", "X_", "TIKTOK", "WHOP", "GITHUB_TOKEN")):
+        del os.environ[k]
+assert set(publisher.health().values()) == {"not connected"}
+os.environ["X_API_SECRET"] = "supersecretvalue123"  # one secret set alone: X still not connected, but scrubbed
+assert publisher.health()["x"] == "not connected"
+
+# Publish queue: posts once per platform, retries, gives up after 3, reports not-connected platforms.
+class Fake(publisher.Backend):
+    name = "fake"
+    def __init__(self, fail=0): self.fail, self.calls = fail, []
+    def publish(self, platform, video, text, meta):
+        self.calls.append((platform, text, meta["title"]))
+        if self.fail:
+            self.fail -= 1
+            raise RuntimeError("boom token=supersecretvalue123")
+        return {"id": f"id-{platform}", "url": f"https://{platform}.example/p", "status": "posted"}
+    def stats(self, platform, post): return {"views": 20000}
+
+yt, xb = Fake(), Fake(fail=5)
+publisher.backend_for = lambda p: {"youtube": yt, "x": xb}.get(p)
+publisher.by_name = lambda n: yt if n == "fake" else None
+with tempfile.TemporaryDirectory() as d:
+    clip = pathlib.Path(d) / "c.mp4"
+    clip.write_bytes(b"v")
+    camp = [{"name": "C", "platforms": ["YouTube Shorts", "X", "TikTok"], "tags": ["#C"],
+             "payment": {"type": "cpm", "usd_per_1k": 1.0, "min_views_per_video": 10000, "max_payout_per_clip_usd": 500}}]
+    s = {"publish": {"k": {"campaign": "C", "caption": "Big moment\n\n#C", "msg_id": 5, "file_url": "https://f/k.mp4"}}, "clips": {"k": {"campaign": "C"}}}
+    publisher.fetch = lambda item, dst, tg_file=None: clip
+    notes = []
+    for _ in range(4):
+        publisher.run_queue(s, camp, lambda job, text: notes.append(text))
+    posts = s["publish"]["k"]["posts"]
+    assert len(yt.calls) == 1 and yt.calls[0][1] == "Big moment\n\n#C #Shorts" and "#Shorts" in yt.calls[0][2]
+    assert posts["youtube"]["status"] == "posted" and posts["youtube"]["url"] == "https://youtube.example/p"
+    assert posts["x"]["status"] == "gave_up" and len(xb.calls) == 3 and "supersecretvalue123" not in posts["x"]["error"]
+    assert posts["tiktok"]["status"] == "not_connected"
+    assert sum("TikTok: not connected" in n for n in notes) == 1 and sum("gave up" in n for n in notes) == 1
+    assert s["publish"]["k"]["finished"] and s["clips"]["k"]["posts"]["youtube"]["url"] == "https://youtube.example/p"
+
+    # A clip approved from before auto-publishing (no stored file): owner told once, nothing posted.
+    old = {"publish": {"o": {"campaign": "C", "caption": "c"}}}
+    publisher.run_queue(old, camp, lambda job, text: notes.append(text))
+    publisher.run_queue(old, camp, lambda job, text: notes.append(text))
+    assert old["publish"]["o"]["posts"]["x"]["status"] == "manual" and sum("before auto-publishing" in n for n in notes) == 1
+
+    # Analytics + estimate (CPM campaign, 20k views on one platform = $20).
+    publisher.refresh_stats(s, camp)
+    assert s["clips"]["k"]["views"]["youtube"]["views"] == 20000 and s["clips"]["k"]["earnings_est_usd"] == 20.0
+    assert publisher.refresh_stats(s, camp) == 0  # not again within 6 hours
+    assert publisher.estimate({"payment": {"type": "pool"}}, {}) is None
+
+    # Submission: without a Whop token the owner gets one message with a button; never marked submitted on its own.
+    sent = []
+    tg = lambda m, **kw: sent.append(kw["data"]) or {}  # noqa: E731
+    assert submit.run(s, camp, tg, "42") == 1 and submit.run(s, camp, tg, "42") == 0
+    assert "sb:k.youtube" in sent[0]["reply_markup"] and "https://youtube.example/p" in sent[0]["text"]
+    assert posts["youtube"]["submission"]["status"] == "asked"
+    assert submit.mark_submitted(s, "k.youtube") and posts["youtube"]["submission"]["status"] == "submitted"
+
+    # Whop API route: recorded with Whop's own id.
+    posts["youtube"]["submission"] = {}
+    camp[0]["whop_bounty_id"] = "bnty_1"
+    os.environ["WHOP_USER_TOKEN"] = "whoptoken-abcdef"
+    class R:
+        status_code = 201
+        def json(self): return {"id": "bsub_9", "status": "pending"}
+    seen = {}
+    submit.requests.post = lambda url, **kw: seen.update(url=url, **kw) or R()
+    submit.run(s, camp, tg, "42")
+    assert posts["youtube"]["submission"]["ref"] == "bsub_9" and seen["json"]["deliverable"]["urls"] == ["https://youtube.example/p"]
+    assert seen["url"].endswith("/bounty_submissions")
+
+    # Private posts (unaudited apps) are not submitted.
+    s2 = {"publish": {"p": {"campaign": "C", "caption": "c", "posts": {"tiktok": {"status": "posted", "url": "u", "privacy": "SELF_ONLY"}}}}}
+    assert submit.run(s2, camp, tg, "42") == 0
+
+# Telegram controls: edit caption, redo, approve -> publish queue.
+import clipper  # noqa: E402
+clipper.CHAT, clipper.save_state = "42", (lambda st: None)
+clipper.publisher.drop = lambda key: None
+st = {"tg_offset": 0, "done": {}, "pending": {
+    "a": {"campaign": "C", "caption": "old\n\n#C", "msg_id": 100, "file_url": "https://f/a.mp4", "layout": "split",
+          "moment": {"id": "m1", "url": "u", "title": "t", "who": "w", "views": 1, "section": None}},
+    "b": {"campaign": "C", "caption": "x\n\n#C", "msg_id": 101, "layout": "full", "moment": {"id": "m2", "url": "u2"}}}}
+replies, script = [], [
+    [{"update_id": 1, "callback_query": {"id": "q", "data": "ed:a", "message": {"chat": {"id": 42}, "message_id": 100}}}],
+    [{"update_id": 2, "message": {"chat": {"id": 42}, "message_id": 102, "text": "No way he hit that https://x.y",
+                                  "reply_to_message": {"message_id": 777}}},
+     {"update_id": 3, "callback_query": {"id": "q", "data": "rd:b", "message": {"chat": {"id": 42}, "message_id": 101}}},
+     {"update_id": 4, "callback_query": {"id": "q", "data": "ok:a", "message": {"chat": {"id": 42}, "message_id": 100}}}]]
+def fake_tg(method, **kw):
+    replies.append(kw.get("data", {}))
+    if method == "getUpdates":
+        return script.pop(0)
+    return {"message_id": 777} if method == "sendMessage" else {}
+clipper.tg = fake_tg
+clipper.handle_telegram(st, [{"name": "C"}])
+clipper.handle_telegram(st, [{"name": "C"}])
+assert st["publish"]["a"]["caption"] == "No way he hit that https://x.y\n\n#C", st["publish"]["a"]  # reply = caption, not a link paste
+assert not st.get("asks") and st["publish"]["a"]["file_url"] == "https://f/a.mp4"
+assert st["done"]["b"]["status"] == "redo" and st["redo"][0]["moment"]["layout"] == "fit" and st["redo"][0]["moment"]["id"] == "m2#redo-fit"
+assert any("Publishing now" in r.get("text", "") for r in replies)
+print("publish tests passed")

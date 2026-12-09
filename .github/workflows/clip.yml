@@ -70,6 +70,24 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Clip store (finished clips kept as release assets until published) + publishing + submission.
+          # Unset secrets are simply "not connected"; see docs/SETUP_CHECKLIST.md.
+          GITHUB_TOKEN: ${{ github.token }}
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_AUDITED: ${{ vars.TIKTOK_AUDITED }}
+          WHOP_USER_TOKEN: ${{ secrets.WHOP_USER_TOKEN }}
           MAX_CLIPS_PER_RUN: "15"
           PREVIEW_ONLY: ${{ inputs.preview_only && '1' || '0' }}
           PREVIEW_CLIP_IDS: ${{ inputs.preview_only && inputs.clip_ids || '' }}

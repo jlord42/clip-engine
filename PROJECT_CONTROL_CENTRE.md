@@ -31,8 +31,9 @@ penalties and evidence on every score, performance ledger (`state.clips`). Real 
 | Video processing (split / full / fit) | ✅ |
 | Captions | ✅ · hooks ❌ |
 | QA filters + approval | ✅ |
-| Publishing | manual (owner posts); Buffer not connected; APIs need audits |
-| Analytics / revenue tracking | ❌ (next: published-link capture) |
+| Publishing | ✅ built: auto-publish on Approve (direct APIs + Postiz); ⬜ accounts not connected yet (docs/SETUP_CHECKLIST.md) |
+| Submission | ⚠️ Whop API route unproven → one-tap Telegram prompt |
+| Analytics / revenue tracking | ✅ built (post URLs, views every 6 h, CPM estimate); no data yet |
 | Orchestration | ✅ |
 Map to code: `docs/TECHNICAL_ARCHITECTURE.md`.
 

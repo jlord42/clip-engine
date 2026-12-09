@@ -8,8 +8,12 @@ There is no database. State is two JSON files in the repo.
 | `tg_offset` | int | next Telegram update id to read |
 | `seen` | [moment id] | clips sent, or skipped for good (`NotUsable`) |
 | `failed` | {moment id: count} | failures; skipped once count ≥ 2 |
-| `pending` | {key: {source, campaign, caption, checklist}} | sent, waiting for Approve/Reject (key = md5(id)[:12]) |
-| `done` | {key: {…pending fields, status}} | `approved` / `rejected` |
+| `pending` | {key: {source, campaign, caption, checklist, layout, msg_id, tg_file_id, file_url, moment}} | sent, waiting for Approve/Reject (key = md5(id)[:12]). `file_url` = clip-store release asset; `moment` = what Redo re-renders |
+| `publish` | {key: {campaign, caption, file_url, tg_file_id, msg_id, approved_at, finished, posts: {platform: {status, backend, id, url, privacy, warning, tries, error, at, submission: {status, via, ref, at}}}}} | approved clips. Post status `queued`/`processing`/`posted`/`gave_up`/`not_connected`/`manual`; submission `asked`/`submitted` |
+| `redo` | [{campaign, moment}] | Redo presses; re-rendered first on the next run with the next template |
+| `edits` | {prompt message id: key} | open "reply with the new caption" prompts |
+| `stats_at` | unix time | last views refresh (every 6 h) |
+| `done` | {key: {…pending fields, status}} | `approved` / `rejected` / `redo` |
 | `asks` | {lk: {url, layout}} | pasted links waiting for a campaign button |
 | `links` | [{url, layout, campaign, added}] | queued links, dropped after 3 days or on failure (`added: 0`) |
 
@@ -32,3 +36,10 @@ Moment ids: Twitch clip id · `yt:<video>@<sec>` · `url:<id>@<sec>` · `file:<n
 Meanings of engine settings: README "Sources" and "Campaign rules".
 
 Destructive edits (clearing `done`, deleting campaigns) need the owner's OK.
+
+### Publishing / submission campaign keys (2026-12-09)
+- `visibility`: `public` (default) / `unlisted` / `private` for YouTube uploads.
+- `whop_bounty_id`: Whop bounty id (`bnty_…`) for API submission; without it the owner gets a "Submit now" message.
+- `submit: false`: never ask to submit (test campaigns).
+- `clips[key].posts` mirrors `publish[key].posts` (url, id, status, backend); `clips[key].views[platform]` =
+  {views, likes, comments, shares, at}; `clips[key].earnings_est_usd` = CPM estimate (pool campaigns: null).

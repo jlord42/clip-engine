@@ -10,17 +10,18 @@ to the owner's Telegram for approval. Status and priorities: `PROJECT_CONTROL_CE
 **Stack:** Python 3.12, ffmpeg, yt-dlp, faster-whisper, OpenCV 4.x, Telegram Bot API, Twitch Helix, GitHub Actions.
 No web app, no database (state = `state.json`).
 
-**Structure:** `clipper.py` (pipeline) · `scout.py` (campaign finder) · `campaigns.json` (per-campaign config) ·
+**Structure:** `clipper.py` (pipeline) · `publisher.py` (publish approved clips, clip store, stats) · `submit.py` (campaign submission) · `scout.py` (campaign finder) · `campaigns.json` (per-campaign config) ·
 `state.json` (committed by the workflow) · `test_clipper.py` · `.github/workflows/` · `docs/` · `tasks/`.
 
 ## Commands
-- Tests: `python test_clipper.py` (~60 s, needs ffmpeg + requirements.txt) and `python test_viral.py` (pure logic). No linter/formatter.
+- Tests: `python test_clipper.py` (~60 s, needs ffmpeg + requirements.txt), `python test_viral.py` and `python test_publish.py` (pure logic, offline). No linter/formatter.
 - Real/preview run: `/deployment-check` skill (dispatch `clip.yml`, optional `preview_only`, read logs).
 
 ## Approved tooling (verified; details in docs/TOOLING_AUDIT.md)
 - Plugins: superpowers (TDD, systematic-debugging, verification-before-completion), code-review, security-guidance.
 - Context7 MCP (`.mcp.json`) for current library docs: needs a free API key before use.
 - Python: ffmpeg, yt-dlp, faster-whisper, opencv-python-headless<5, numpy, requests. Viral engine: `viral.py`.
+- Publishing: official APIs (YouTube Data v3, Instagram Graph, X v2, TikTok Content Posting) + Postiz public API, all via `requests` (no SDKs). Owner setup: `docs/SETUP_CHECKLIST.md`.
 - Don't add dependencies without an entry in TOOLING_AUDIT.md.
 
 ## Read only what the task needs
