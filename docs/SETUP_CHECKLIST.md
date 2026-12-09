@@ -33,19 +33,20 @@ Postiz facts checked 2026-12-09 (docs.postiz.com, postiz.com/pricing):
 platform its campaign allows; the live links come back to you in Telegram and are stored per clip.
 Recurring: none (re-connect only if a platform logs Postiz out).
 
-### A2b. Private storage for finished clips (Supabase, free) ⬜ ~5 minutes, one time
-Finished clips must be kept somewhere between "sent to Telegram" and "you pressed Approve". They are never stored
-publicly. Without this step the bot uses its own Telegram copy, which works for clips up to 20 MB but can't give
-Instagram the temporary link it needs.
-1. Go to https://supabase.com/dashboard → **New project** → name `clippingcartelhq`, Free plan, any password
-   (you won't need it), region London. (Or tell Claude "create it" and it makes the project through your connected
-   Supabase account.)
-2. Project → **Settings → API Keys** → copy the **service_role / secret** key. Settings → Data API → copy the **Project URL**.
-3. GitHub secrets: `SUPABASE_URL` = the Project URL, `SUPABASE_SERVICE_KEY` = the secret key.
+### A2b. Private storage for finished clips (Supabase, free) — project created by Claude 2026-12-09 ⬜ 2 secrets
+Project `clippingcartelhq` (free plan, London, organisation jlord28) with a **private** bucket `clips`
+(video/mp4 only, 50 MB max). Storage row security is on with **no policies**, so only the secret key can read or
+write; the public URL and anonymous requests are refused. No payment method was added.
+1. Open https://supabase.com/dashboard/project/lwkiyrcsqgczvfsmmedu/settings/api-keys
+2. **Secret keys** section → copy the secret key (starts `sb_secret_`). If that section is empty, use the
+   **Legacy API keys** tab → `service_role` → Reveal → copy.
+3. Open https://github.com/jlord42/clip-engine/settings/secrets/actions → **New repository secret**:
+   - Name `SUPABASE_URL`, value `https://lwkiyrcsqgczvfsmmedu.supabase.co`
+   - Name `SUPABASE_SERVICE_KEY`, value = the key from step 2. Paste it only there, never in chat.
 
-**What Claude does after:** the next run creates a private `clips` bucket (and refuses to use it if it is ever made
-public), stores each finished clip there, deletes it after publishing/rejection or 7 days.
-Cost: free plan (1 GB storage, 50 MB per file). Card: Supabase's pricing page does not say; the free plan is not billed.
+**What Claude does after:** re-runs the `storage-check` workflow on the PR. It uploads a test video, reads it back,
+confirms the public URL and keyless requests are refused, confirms a 60-second signed link works, deletes the file
+and confirms it is gone. Then clips are stored there from the next hourly run.
 
 ### A3. Verify your accounts on Content Rewards (separate from Whop) ⬜ ~5 minutes, one time
 Connecting an account to Whop does not verify it for Content Rewards submissions.

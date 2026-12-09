@@ -9,7 +9,8 @@ User-visible changes, newest first. Routine "Update clip state" commits are omit
   Unconnected platforms are reported as "not connected", never skipped silently. Retries 3× then reports once.
 - **Private clip store:** finished clips go to a private Supabase bucket (checked private, 1-hour signed URLs only for
   Instagram, deleted after use / 7 days); without Supabase only the bot's Telegram copy (≤ 20 MB) is used.
-  Preview runs no longer push .mp4 files to the public `previews` branch.
+  Preview runs no longer push .mp4 files to the public `previews` branch (5 old ones removed). Supabase project
+  `clippingcartelhq` (free) + private bucket `clips` created; `storage-check` workflow tests it live.
 - **Approval shows the distribution:** every clip lists Approve = publish to TikTok/Instagram/YouTube Shorts/X
   yes/no, the caption and the campaign's restrictions; approval publishes only to those platforms.
 - **Telegram controls:** ✏️ Edit caption (reply with the new first line) and 🔁 Redo (same moment, next template).

@@ -436,7 +436,8 @@ class Store:
 
     def h(self, **extra):
         k = ENV("SUPABASE_SERVICE_KEY")
-        return {"Authorization": f"Bearer {k}", "apikey": k, **extra}
+        # Legacy service_role keys are JWTs and go in both headers; new sb_secret_ keys are not JWTs: apikey only.
+        return {"apikey": k, **({} if k.startswith("sb_") else {"Authorization": f"Bearer {k}"}), **extra}
 
     def ensure_private(self):
         """Create the bucket private if missing; refuse to store anything if it is public."""
