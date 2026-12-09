@@ -22,7 +22,7 @@ Ordered. Module names: docs/TECHNICAL_ARCHITECTURE.md.
 12. **Two-person / podcast framing** (diarisation on a worker machine, or active-speaker detection).
 13. **YouTube RSS discovery + podcast RSS** (audio-only needs an audiogram template).
 14. **Optional AI scoring** of top candidates only (owner approval; small per-clip cost) for BUGS #18.
-15. **Campaign opportunity score** in scout: rank by burn rate, $/1K, min views, platforms we have, source
+15. ~~Campaign opportunity score~~ first version 2026-12-09 (rate, money left per clipper, title fit). Still to add: burn rate, min views, platforms. Old note: rank by burn rate, $/1K, min views, platforms we have, source
     availability on GitHub (Twitch/files yes, YouTube no), effort. Hopvisor data is richer but only reachable from
     Claude sessions, not Actions.
 16. **Per-platform captions with an LLM** (owner approval: small per-clip cost) instead of the spoken hook line.

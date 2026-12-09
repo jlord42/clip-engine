@@ -14,7 +14,7 @@ No web app, no database (state = `state.json`).
 `state.json` (committed by the workflow) · `test_clipper.py` · `.github/workflows/` · `docs/` · `tasks/`.
 
 ## Commands
-- Tests: `python test_clipper.py` (~60 s, needs ffmpeg + requirements.txt), `python test_viral.py` and `python test_publish.py` (pure logic, offline). No linter/formatter.
+- Tests: `python test_clipper.py` (~60 s, needs ffmpeg + requirements.txt), `python test_viral.py`, `python test_publish.py` and `python test_scout.py` (pure logic, offline). No linter/formatter.
 - Real/preview run: `/deployment-check` skill (dispatch `clip.yml`, optional `preview_only`, read logs).
 
 ## Approved tooling (verified; details in docs/TOOLING_AUDIT.md)

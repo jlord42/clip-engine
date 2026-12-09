@@ -12,6 +12,8 @@ User-visible changes, newest first. Routine "Update clip state" commits are omit
 - **Telegram controls:** ✏️ Edit caption (reply with the new first line) and 🔁 Redo (same moment, next template).
 - **Submission step** (`submit.py`): Whop API when configured, else a "📮 Submit now" message with a Submitted button.
 - **Views + earnings:** stats every 6 h from YouTube/Instagram/X/TikTok APIs into `clips[key].views`; CPM estimate.
+- Daily scout ranks campaigns by an opportunity score (pay, money left per clipper, fit with what the bot can
+  make; UGC/app/logo/sound/repost campaigns marked poor fit), with the reasons in Telegram. `test_scout.py`.
 - `test_publish.py` (offline). Owner checklist: `docs/SETUP_CHECKLIST.md`.
 
 ## 2026-12-08
