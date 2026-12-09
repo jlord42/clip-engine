@@ -70,7 +70,9 @@
   "LaconicAbstemiousGrassHassanChop-ejeClcrJX2pPNhFG",
   "LightCallousDugongOptimizePrime-izGe6q3wv4hOgwsN",
   "SilkyBlatantGooseDAESuppy-ZsnI5dHtYLnc8hnV",
-  "CulturedSnappyTitanDerp-uOXqDgVaV0Y_inLX"
+  "CulturedSnappyTitanDerp-uOXqDgVaV0Y_inLX",
+  "MistyJollyQueleaYouDontSay-j3KdQJG8cGEKi6p1",
+  "TiredAdventurousCrowHeyGirl-omB2rFkoKN0fSTs7"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -134,6 +136,12 @@
    "campaign": "JasonTheWeen",
    "caption": "Do we get the win?\n\nJasonTheWeen #JasonTheWeen",
    "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000"
+  },
+  "a491d97c0ef8": {
+   "source": "https://www.twitch.tv/jasontheween/clip/TiredAdventurousCrowHeyGirl-omB2rFkoKN0fSTs7",
+   "campaign": "JasonTheWeen",
+   "caption": "Not full dead one more one more somewhere.\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000"
   }
  },
  "done": {},
@@ -170,6 +178,24 @@
    "score_basis": "rule-based",
    "confidence": "medium",
    "hook": "We need a win.",
+   "template": "split",
+   "sent": "2026-12-09",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
+  },
+  "a491d97c0ef8": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/TiredAdventurousCrowHeyGirl-omB2rFkoKN0fSTs7",
+   "section": null,
+   "score": 45,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "Yeah, if we would go out right here looks like free kills the doors coming in doors coming in hot rotating I'm rotating I'm rotating doors coming in hot rotating Hey, yeah, what?",
    "template": "split",
    "sent": "2026-12-09",
    "status": "pending",
