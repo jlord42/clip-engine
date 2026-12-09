@@ -2,6 +2,10 @@
 
 Newest first. Format: date · decision · why.
 
+- 2026-12-09 · Free route only: direct YouTube + Instagram first, TikTok prepared, X only after cost approval; no Postiz · owner.
+- 2026-12-09 · Test mode by default (repo variable PUBLISH_MODE unset): YouTube/TikTok private, Instagram/X not posted; clips approved in test mode never go public later · owner: no public posts until an approved controlled live test.
+- 2026-12-09 · Instagram via "Instagram Login" dashboard token (no Facebook Page), refreshed weekly into the private Supabase table app_tokens · simplest one-time step for a phone-first owner; a rotating token can't live in the public repo.
+
 - 2026-12-09 · Publishing goes through one interface (`publisher.py`) with direct official APIs first and Postiz as the paid fallback · owner wants all four platforms automated without depending on one provider; TikTok/YouTube direct posts stay private until audited.
 - 2026-12-09 · A platform reported "not connected" for a clip is never auto-posted later · the owner may have posted it by hand: avoids duplicates.
 - 2026-12-09 · Finished clips are stored privately: Supabase private bucket (free plan) with 1-hour signed URLs only for Instagram; without Supabase, only the bot's Telegram copy. Never GitHub releases/branches · owner: no public clip URLs before approval. R2 rejected for now: needs a billing checkout.

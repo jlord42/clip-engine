@@ -131,6 +131,11 @@ class YouTube(Backend):
             post["warning"] = f"YouTube made it {privacy} (Google project not audited yet)"
         return post
 
+    def whoami(self):
+        r = ok(requests.get("https://www.googleapis.com/youtube/v3/channels", headers=self.token(), timeout=30,
+                            params={"part": "snippet", "mine": "true"})).json()
+        return ", ".join(c["snippet"]["title"] for c in r.get("items", [])) or "no channel on this Google account"
+
     def stats(self, platform, post):
         r = ok(requests.get("https://www.googleapis.com/youtube/v3/videos", headers=self.token(), timeout=30,
                             params={"part": "statistics,status", "id": post["id"]})).json()
@@ -142,16 +147,51 @@ class YouTube(Backend):
 
 
 class Instagram(Backend):
-    """Instagram Graph API (Facebook Login, Page access token: does not expire). Reels need a public video URL."""
+    """Instagram API. Default: "Instagram Login" (graph.instagram.com) with the 60-day token generated in the Meta
+    app dashboard; no Facebook Page needed. The token is refreshed weekly and the new one kept in the private
+    Supabase table app_tokens (never in the repo). IG_LOGIN=facebook switches to the Facebook-Page variant.
+    Reels need the video at a URL: a 1-hour signed URL from the private store."""
     name, platforms = "instagram-api", ("instagram",)
-    needs = ("IG_USER_ID", "IG_ACCESS_TOKEN")
-    API = "https://graph.facebook.com/v21.0"
+    needs = ("IG_ACCESS_TOKEN",)
+    REFRESH_DAYS = 7
+
+    @property
+    def API(self):
+        host = "graph.facebook.com" if ENV("IG_LOGIN") == "facebook" else "graph.instagram.com"
+        return f"https://{host}/{ENV('IG_API_VERSION', 'v23.0')}"
+
+    def user(self):
+        return ENV("IG_USER_ID") or "me"
+
+    def token(self):
+        """Newest token: the private store's copy if there is one, else the GitHub secret. Refreshed weekly."""
+        tok, age = ENV("IG_ACCESS_TOKEN"), None
+        if TOKENS.available():
+            try:
+                row = TOKENS.get("instagram")
+                if row:
+                    tok, age = row["value"], age_days(row["updated_at"][:19] + "Z")
+            except Exception as e:
+                print(f"Token store read failed: {scrub(e)[:200]}")
+            if ENV("IG_LOGIN") != "facebook" and (age is None or age > self.REFRESH_DAYS):
+                try:
+                    r = ok(requests.get("https://graph.instagram.com/refresh_access_token", timeout=30,
+                                        params={"grant_type": "ig_refresh_token", "access_token": tok})).json()
+                    tok = r["access_token"]
+                    TOKENS.set("instagram", tok)
+                except Exception as e:
+                    print(f"Instagram token refresh failed (the current token still works until it expires): {scrub(e)[:200]}")
+        return {"access_token": tok}
+
+    def whoami(self):
+        r = ok(requests.get(f"{self.API}/{self.user()}", params={**self.token(), "fields": "username"}, timeout=30)).json()
+        return "@" + r.get("username", "?")
 
     def publish(self, platform, video, text, meta):
         if not meta.get("signed_url"):
             raise RuntimeError("Instagram direct needs private storage (Supabase) to hand it a temporary signed URL")
-        tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
-        c = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media", timeout=60, data={
+        tok = self.token()
+        c = ok(requests.post(f"{self.API}/{self.user()}/media", timeout=60, data={
             **tok, "media_type": "REELS", "video_url": meta["signed_url"], "caption": text, "share_to_feed": "true"})).json()
         for _ in range(30):  # Meta: poll about once every 10-60 s, up to 5 minutes
             st = ok(requests.get(f"{self.API}/{c['id']}", params={**tok, "fields": "status_code,status"}, timeout=30)).json()
@@ -162,22 +202,21 @@ class Instagram(Backend):
             time.sleep(10)
         else:
             raise RuntimeError("Instagram still processing after 5 minutes")
-        m = ok(requests.post(f"{self.API}/{ENV('IG_USER_ID')}/media_publish", data={**tok, "creation_id": c["id"]}, timeout=60)).json()
+        m = ok(requests.post(f"{self.API}/{self.user()}/media_publish", data={**tok, "creation_id": c["id"]}, timeout=60)).json()
         return self.resolve(platform, {"id": m["id"], "url": None, "status": "processing"})  # it is live from here
 
     def resolve(self, platform, post):
         try:
             link = ok(requests.get(f"{self.API}/{post['id']}", timeout=30,
-                                   params={"access_token": ENV("IG_ACCESS_TOKEN"), "fields": "permalink"})).json()
+                                   params={**self.token(), "fields": "permalink"})).json()
             post.update(url=link.get("permalink"), status="posted")
         except Exception as e:  # live but link unknown: ask again next run, never upload again
             print(f"Instagram permalink lookup failed: {scrub(e)[:200]}")
         return post
 
     def stats(self, platform, post):
-        tok = {"access_token": ENV("IG_ACCESS_TOKEN")}
         r = ok(requests.get(f"{self.API}/{post['id']}/insights", timeout=30,
-                            params={**tok, "metric": "views,likes,comments,shares,saved"})).json()
+                            params={**self.token(), "metric": "views,likes,comments,shares,saved"})).json()
         return {d["name"]: d["values"][0]["value"] for d in r.get("data", [])}
 
 
@@ -204,6 +243,10 @@ class X(Backend):
     def auth(self, method, url):
         return {"Authorization": oauth1_header(method, url, ENV("X_API_KEY"), ENV("X_API_SECRET"),
                                                ENV("X_ACCESS_TOKEN"), ENV("X_ACCESS_SECRET"))}
+
+    def whoami(self):  # costs one paid "User: Read" (~$0.01): only called when X_CHECK_PAID=1
+        u = f"{self.API}/users/me"
+        return "@" + ok(requests.get(u, headers=self.auth("GET", u), timeout=30)).json()["data"]["username"]
 
     def publish(self, platform, video, text, meta):
         data = pathlib.Path(video).read_bytes()
@@ -252,10 +295,14 @@ class TikTok(Backend):
             raise RuntimeError(f"TikTok token refresh failed: {r.get('error_description') or r.get('error')}")
         return {"Authorization": f"Bearer {r['access_token']}", "Content-Type": "application/json; charset=UTF-8"}
 
+    def whoami(self):
+        info = ok(requests.post(f"{self.API}/post/publish/creator_info/query/", headers=self.token(), timeout=30)).json()["data"]
+        return "@" + str(info.get("creator_username"))
+
     def publish(self, platform, video, text, meta):
         h = self.token()
         info = ok(requests.post(f"{self.API}/post/publish/creator_info/query/", headers=h, timeout=30)).json()["data"]
-        audited = ENV("TIKTOK_AUDITED") == "1"
+        audited = ENV("TIKTOK_AUDITED") == "1" and not meta.get("test")
         privacy = "PUBLIC_TO_EVERYONE" if audited and "PUBLIC_TO_EVERYONE" in info.get("privacy_level_options", []) else "SELF_ONLY"
         size = pathlib.Path(video).stat().st_size
         init = ok(requests.post(f"{self.API}/post/publish/video/init/", headers=h, timeout=60, json={
@@ -343,7 +390,7 @@ class Postiz(Backend):
             return {"__type": "youtube", "title": meta["title"], "type": meta.get("visibility", "public"),
                     "selfDeclaredMadeForKids": "no"}
         if platform == "tiktok":
-            return {"__type": "tiktok", "privacy_level": "PUBLIC_TO_EVERYONE", "duet": True, "stitch": True,
+            return {"__type": "tiktok", "privacy_level": "SELF_ONLY" if meta.get("test") else "PUBLIC_TO_EVERYONE", "duet": True, "stitch": True,
                     "comment": True, "autoAddMusic": "no", "brand_content_toggle": False,
                     "brand_organic_toggle": False, "content_posting_method": "DIRECT_POST"}
         return {"__type": ch.get("identifier", "instagram"), "post_type": "post"}
@@ -485,6 +532,30 @@ class Store:
 STORE = Store()
 
 
+class Tokens:
+    """Rotating OAuth tokens in the private Supabase table app_tokens (row security on, no policies, no anon/
+    authenticated privileges): only the service key can read or write them."""
+
+    def available(self):
+        return STORE.available()
+
+    def get(self, name):
+        rows = ok(requests.get(f"{STORE.url}/rest/v1/app_tokens", headers=STORE.h(), timeout=30,
+                               params={"name": f"eq.{name}", "select": "value,updated_at"})).json()
+        return rows[0] if rows else None
+
+    def set(self, name, value):
+        ok(requests.post(f"{STORE.url}/rest/v1/app_tokens", timeout=30, json={
+            "name": name, "value": value, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
+            headers=STORE.h(**{"Prefer": "resolution=merge-duplicates,return=minimal", "Content-Type": "application/json"})))
+
+    def delete(self, name):
+        ok(requests.delete(f"{STORE.url}/rest/v1/app_tokens", headers=STORE.h(), timeout=30, params={"name": f"eq.{name}"}))
+
+
+TOKENS = Tokens()
+
+
 def stash(path, key):
     """Keep the finished clip privately. Returns a storage reference (never a URL), or None without Supabase."""
     return STORE.put(path, key) if STORE.available() else None
@@ -529,6 +600,15 @@ def fetch(item, dst, tg_file=None):
 
 # ---------- queue ----------
 
+def mode():
+    """PUBLISH_MODE repo variable. "test" (default): YouTube uploads private, TikTok SELF_ONLY, Instagram and X are
+    not posted at all (they have no private posts). "live": public posting. Only the owner switches it."""
+    return "live" if (ENV("PUBLISH_MODE") or "").strip().lower() == "live" else "test"
+
+
+PRIVATE_OK = ("youtube", "tiktok")  # platforms that can take a private test post
+
+
 def platforms_for(campaign):
     """Only the platforms the campaign explicitly lists. No list = nowhere (never "everything connected")."""
     return list(dict.fromkeys(PLATFORMS[p] for p in campaign.get("platforms", []) if p in PLATFORMS))
@@ -552,6 +632,8 @@ def distribution(campaign):
         lines.append(f"⚠️ Not supported, won't be posted: {', '.join(odd)}")
     if not allowed:
         lines.append("⚠️ This campaign lists no platforms: approving publishes nowhere.")
+    if mode() == "test":
+        lines.append("🧪 TEST MODE: YouTube/TikTok upload as private only; Instagram/X are not posted.")
     return allowed, "\n".join(lines)
 
 
@@ -586,7 +668,7 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
             continue
         # not_connected is final for this clip: the owner was told to post it by hand, so connecting a platform
         # later must not post it a second time.
-        todo = [p for p in job_platforms(job, campaign) if posts.get(p, {}).get("status") not in ("posted", "gave_up", "not_connected")]
+        todo = [p for p in job_platforms(job, campaign) if posts.get(p, {}).get("status") not in ("posted", "gave_up", "not_connected", "held_test")]
         report, video = [], None
         for p in todo:
             post = posts.setdefault(p, {"status": "queued", "tries": 0})
@@ -603,6 +685,10 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
                     continue
                 if time.time() - started > RUN_BUDGET:
                     continue  # next run carries on
+                if mode() == "test" and p not in PRIVATE_OK:
+                    post["status"] = "held_test"  # final for this clip: approval was given in test mode
+                    report.append(f"🧪 {NAMES[p]}: test mode, not posted (no private posts on {NAMES[p]})")
+                    continue
                 post["tries"] = post.get("tries", 0) + 1  # every attempt counts, including a failed connection check
                 b = backend_for(p)  # a Postiz outage raises here and counts as a failed try, not "not connected"
                 if not b:
@@ -614,8 +700,9 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
                     video = fetch(job, WORK / f"{key}_pub.mp4", tg_file)
                 tags = campaign.get("tags", [])
                 headline = headline_of(job["caption"], tags)
-                meta = {"title": youtube_title(headline.splitlines()[0], tags), "tags": tags,
-                        "visibility": campaign.get("visibility", "public")}
+                test = mode() == "test"
+                meta = {"title": youtube_title(headline.splitlines()[0], tags), "tags": tags, "test": test,
+                        "visibility": "private" if test else campaign.get("visibility", "public")}
                 if p == "instagram" and b is DIRECT["instagram"] and job.get("file_ref") and STORE.available():
                     meta["signed_url"] = STORE.signed_url(job["file_ref"])  # expires in an hour
                 post.update(b.publish(p, str(video), post_text(p, headline, tags), meta), backend=b.name, at=now(), error=None)
@@ -639,7 +726,7 @@ def run_queue(s, campaigns, notify, tg_file=None, save=lambda s: None):
             save(s)
         if report:
             notify(job, "\n".join(report))
-        if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected") for p in job_platforms(job, campaign)):
+        if all(posts.get(p, {}).get("status") in ("posted", "gave_up", "not_connected", "held_test") for p in job_platforms(job, campaign)):
             if not job.get("finished"):
                 drop(key)  # every platform is done: the stored file is no longer needed
             job["finished"] = True
@@ -682,6 +769,10 @@ def refresh_stats(s, campaigns):
             b = by_name(post.get("backend"))
             if not b or b is POSTIZ:
                 continue  # Postiz's public API has no per-post statistics (checked 2026-12-09)
+            if p == "x" and age_days(post.get("stats_at_x")) < 1:
+                continue  # X charges ~$0.005 per read: once a day is enough
+            if p == "x":
+                post["stats_at_x"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             try:
                 st = b.stats(p, post)
             except Exception as e:

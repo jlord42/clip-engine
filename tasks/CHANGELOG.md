@@ -3,6 +3,9 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-09
+- **Test mode** (default): every clip shows "TEST MODE"; YouTube/TikTok uploads private, Instagram/X held.
+- Instagram now uses Instagram Login (graph.instagram.com, no Facebook Page); token renewed weekly into the private
+  Supabase table `app_tokens`. `connections-check` workflow verifies each account without posting. X stats daily.
 - **Publishing on approval** (`publisher.py`): Approve now queues the clip for every platform its campaign allows.
   Backends: direct YouTube Data API, Instagram Graph API, X API v2 (OAuth 1.0a), TikTok Content Posting API, and
   Postiz for all four; first connected one wins (direct first). Live links come back in Telegram and are stored.

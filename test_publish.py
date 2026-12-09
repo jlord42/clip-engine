@@ -7,6 +7,7 @@ import time
 import publisher
 publisher._orig_backend_for = publisher.backend_for
 
+os.environ["PUBLISH_MODE"] = "live"  # most tests exercise live behaviour; test mode is checked explicitly below
 _now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
 import submit
 
@@ -288,6 +289,49 @@ publisher.backend_for = publisher.__dict__["_orig_backend_for"]
 os.environ.pop("POSTIZ_API_KEY", None)
 assert publisher.backend_for("instagram") is None
 for k in ("IG_USER_ID", "IG_ACCESS_TOKEN"):
+    del os.environ[k]
+
+# Test mode (the default): YouTube private, Instagram/X held and never posted later; distribution says so.
+os.environ.pop("PUBLISH_MODE")
+assert publisher.mode() == "test" and "TEST MODE" in publisher.distribution({"platforms": ["X"]})[1]
+seen_meta = {}
+class T(Fake):
+    def publish(self, platform, video, text, meta):
+        seen_meta[platform] = meta; return {"id": "1", "url": "u", "status": "posted", "privacy": meta["visibility"]}
+tb = T()
+publisher.backend_for = lambda p: tb
+publisher.fetch = lambda item, dst, tg_file=None: pathlib.Path("x")
+tm = {"publish": {"t": {"campaign": "C", "caption": "c", "file_ref": "r", "platforms": ["youtube", "x", "instagram"]}}}
+tnotes = []
+cc = [{"name": "C", "platforms": ["YouTube Shorts", "X", "Instagram Reels"]}]
+publisher.run_queue(tm, cc, lambda job, text: tnotes.append(text))
+posts_t = tm["publish"]["t"]["posts"]
+assert seen_meta["youtube"]["visibility"] == "private" and seen_meta["youtube"]["test"] is True
+assert posts_t["x"]["status"] == posts_t["instagram"]["status"] == "held_test" and list(seen_meta) == ["youtube"]
+os.environ["PUBLISH_MODE"] = "live"
+publisher.run_queue(tm, cc, lambda job, text: tnotes.append(text))
+assert list(seen_meta) == ["youtube"]  # switching to live later never posts a clip approved in test mode
+assert submit.run(tm, cc, lambda m, **kw: None, "42") == 0  # private test posts are not submitted
+
+# Instagram token: the private table's copy is used and refreshed weekly; the refreshed token is saved there.
+os.environ.update(SUPABASE_URL="https://proj.supabase.co", SUPABASE_SERVICE_KEY="sb_secret_abcdef123456", IG_ACCESS_TOKEN="igsecret-original")
+publisher.STORE = publisher.Store()
+saved_tok, hdrs = {}, []
+def tget(url, **kw):
+    hdrs.append(kw.get("headers", {}))
+    if "/rest/v1/app_tokens" in url:
+        return SR([{"value": "igsecret-stored", "updated_at": "2026-01-01T00:00:00+00:00"}])
+    if "refresh_access_token" in url:
+        assert kw["params"]["access_token"] == "igsecret-stored"
+        return SR({"access_token": "igsecret-refreshed", "expires_in": 5184000})
+    return SR({"username": "clippingcartelhq"})
+publisher.requests.get = tget
+publisher.requests.post = lambda url, **kw: saved_tok.update(kw["json"]) or SR({})
+assert publisher.Instagram().whoami() == "@clippingcartelhq"
+assert saved_tok["name"] == "instagram" and saved_tok["value"] == "igsecret-refreshed"
+assert all("Authorization" not in h for h in hdrs if "apikey" in h)  # new sb_secret_ keys go in apikey only
+assert "graph.instagram.com" in publisher.Instagram().API
+for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "IG_ACCESS_TOKEN"):
     del os.environ[k]
 
 # Redo queue: an entry leaves only once handled.

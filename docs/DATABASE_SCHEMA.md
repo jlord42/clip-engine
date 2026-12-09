@@ -37,6 +37,12 @@ Meanings of engine settings: README "Sources" and "Campaign rules".
 
 Destructive edits (clearing `done`, deleting campaigns) need the owner's OK.
 
+### Supabase (project clippingcartelhq, private)
+- Storage bucket `clips` (private, mp4, 50 MB): finished clips until published/rejected/7 days.
+- Table `public.app_tokens` (name, value, updated_at): rotating OAuth tokens (Instagram). Row security on, no
+  policies, no anon/authenticated privileges.
+- Post status `held_test`: not posted because the clip was approved in test mode (final).
+
 ### Publishing / submission campaign keys (2026-12-09)
 - `visibility`: `public` (default) / `unlisted` / `private` for YouTube uploads.
 - `whop_bounty_id`: Whop bounty id (`bnty_…`) for API submission; without it the owner gets a "Submit now" message.
