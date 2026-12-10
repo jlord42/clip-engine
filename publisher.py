@@ -131,10 +131,22 @@ class YouTube(Backend):
             post["warning"] = f"YouTube made it {privacy} (Google project not audited yet)"
         return post
 
+    SCOPES = {"https://www.googleapis.com/auth/youtube.upload": "upload",
+              "https://www.googleapis.com/auth/youtube.readonly": "read"}
+
     def whoami(self):
-        r = ok(requests.get("https://www.googleapis.com/youtube/v3/channels", headers=self.token(), timeout=30,
+        h = self.token()
+        r = ok(requests.get("https://www.googleapis.com/youtube/v3/channels", headers=h, timeout=30,
                             params={"part": "snippet", "mine": "true"})).json()
-        return ", ".join(c["snippet"]["title"] for c in r.get("items", [])) or "no channel on this Google account"
+        name = ", ".join(c["snippet"]["title"] for c in r.get("items", [])) or "no channel on this Google account"
+        # Google's tokeninfo lists the scopes this sign-in granted (the token goes in a header, never in a URL or log)
+        info = ok(requests.post("https://oauth2.googleapis.com/tokeninfo", timeout=30,
+                                data={"access_token": h["Authorization"].split(" ", 1)[1]})).json()
+        granted = set((info.get("scope") or "").split())
+        missing = [v for k, v in self.SCOPES.items() if k not in granted]
+        if missing:
+            raise Rejected(f"signed in as {name}, but missing permission: {', '.join(missing)}; redo the sign-in with both scopes")
+        return f"{name} (permissions: upload + read)"
 
     def stats(self, platform, post):
         r = ok(requests.get("https://www.googleapis.com/youtube/v3/videos", headers=self.token(), timeout=30,
@@ -295,11 +307,14 @@ class TikTok(Backend):
             raise RuntimeError(f"TikTok token refresh failed: {r.get('error_description') or r.get('error')}")
         return {"Authorization": f"Bearer {r['access_token']}", "Content-Type": "application/json; charset=UTF-8"}
 
-    def whoami(self):
-        info = ok(requests.post(f"{self.API}/post/publish/creator_info/query/", headers=self.token(), timeout=30)).json()["data"]
-        return "@" + str(info.get("creator_username"))
+    def whoami(self):  # scope user.info.basic
+        u = ok(requests.get(f"{self.API}/user/info/", headers=self.token(), timeout=30,
+                            params={"fields": "open_id,display_name"})).json()["data"]["user"]
+        return str(u.get("display_name"))
 
     def publish(self, platform, video, text, meta):
+        if ENV("TIKTOK_MODE", "inbox") != "direct":
+            return self.to_inbox(video)
         h = self.token()
         info = ok(requests.post(f"{self.API}/post/publish/creator_info/query/", headers=h, timeout=30)).json()["data"]
         audited = ENV("TIKTOK_AUDITED") == "1" and not meta.get("test")
@@ -324,9 +339,22 @@ class TikTok(Backend):
             print(f"TikTok status check failed: {scrub(e)[:200]}")
             return post
 
+    def to_inbox(self, video):
+        """Default TikTok route: send the video to the account's TikTok inbox (scope video.upload, no Direct Post
+        audit). The owner opens the TikTok notification, checks it and taps Post, within 24 hours (TikTok's own
+        consent screen, which is what TikTok's rules ask for)."""
+        size = pathlib.Path(video).stat().st_size
+        init = ok(requests.post(f"{self.API}/post/publish/inbox/video/init/", headers=self.token(), timeout=60, json={
+            "source_info": {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}})).json()["data"]
+        with open(video, "rb") as f:
+            ok(requests.put(init["upload_url"], data=f, timeout=600, headers={
+                "Content-Type": "video/mp4", "Content-Range": f"bytes 0-{size - 1}/{size}"}))
+        return {"id": init["publish_id"], "url": None, "status": "processing", "inbox": True,
+                "warning": "sent to your TikTok inbox: open the TikTok notification and tap Post within 24 h"}
+
     def resolve(self, platform, post):
         h = self.token()
-        for _ in range(12):
+        for _ in range(12 if not post.get("inbox") else 1):
             d = ok(requests.post(f"{self.API}/post/publish/status/fetch/", headers=h, timeout=30,
                                  json={"publish_id": post["id"]})).json()["data"]
             if d.get("status") == "PUBLISH_COMPLETE":
@@ -337,6 +365,8 @@ class TikTok(Backend):
                 return post
             if d.get("status") == "FAILED":
                 raise Rejected(f"TikTok publish failed: {d.get('fail_reason')}")
+            if post.get("inbox"):
+                return post  # waiting for the owner to post it from the TikTok app
             time.sleep(10)
         return post  # still processing: next run asks again
 

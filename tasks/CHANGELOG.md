@@ -3,6 +3,8 @@
 User-visible changes, newest first. Routine "Update clip state" commits are omitted.
 
 ## 2026-12-09
+- `publish-test` workflow: owner-triggered private test uploads (YouTube private, TikTok private) and sign-in
+  checks (Instagram), results to Telegram; never public. TikTok default route = upload to inbox (owner taps Post).
 - **Test mode** (default): every clip shows "TEST MODE"; YouTube/TikTok uploads private, Instagram/X held.
 - Instagram now uses Instagram Login (graph.instagram.com, no Facebook Page); token renewed weekly into the private
   Supabase table `app_tokens`. `connections-check` workflow verifies each account without posting. X stats daily.

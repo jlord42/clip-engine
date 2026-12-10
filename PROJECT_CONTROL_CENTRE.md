@@ -1,6 +1,6 @@
 # Project Control Centre
 
-**Objective:** ClippingCartelHQ: a multi-campaign, multi-creator clipping business. The system finds and edits
+**Objective:** ClippingViralHQ: a multi-campaign, multi-creator clipping business. The system finds and edits
 viral clips for each joined campaign; the owner approves, posts and submits them for payment.
 Details: `docs/PROJECT_OVERVIEW.md`.
 
