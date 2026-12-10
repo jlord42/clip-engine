@@ -131,10 +131,22 @@ class YouTube(Backend):
             post["warning"] = f"YouTube made it {privacy} (Google project not audited yet)"
         return post
 
+    SCOPES = {"https://www.googleapis.com/auth/youtube.upload": "upload",
+              "https://www.googleapis.com/auth/youtube.readonly": "read"}
+
     def whoami(self):
-        r = ok(requests.get("https://www.googleapis.com/youtube/v3/channels", headers=self.token(), timeout=30,
+        h = self.token()
+        r = ok(requests.get("https://www.googleapis.com/youtube/v3/channels", headers=h, timeout=30,
                             params={"part": "snippet", "mine": "true"})).json()
-        return ", ".join(c["snippet"]["title"] for c in r.get("items", [])) or "no channel on this Google account"
+        name = ", ".join(c["snippet"]["title"] for c in r.get("items", [])) or "no channel on this Google account"
+        # Google's tokeninfo lists the scopes this sign-in granted (the token goes in a header, never in a URL or log)
+        info = ok(requests.post("https://oauth2.googleapis.com/tokeninfo", timeout=30,
+                                data={"access_token": h["Authorization"].split(" ", 1)[1]})).json()
+        granted = set((info.get("scope") or "").split())
+        missing = [v for k, v in self.SCOPES.items() if k not in granted]
+        if missing:
+            raise Rejected(f"signed in as {name}, but missing permission: {', '.join(missing)}; redo the sign-in with both scopes")
+        return f"{name} (permissions: upload + read)"
 
     def stats(self, platform, post):
         r = ok(requests.get("https://www.googleapis.com/youtube/v3/videos", headers=self.token(), timeout=30,

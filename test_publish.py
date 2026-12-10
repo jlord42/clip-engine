@@ -334,6 +334,28 @@ assert "graph.instagram.com" in publisher.Instagram().API
 for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "IG_ACCESS_TOKEN"):
     del os.environ[k]
 
+# YouTube connection check: names the channel and proves both permissions were granted, without uploading.
+os.environ.update(YOUTUBE_CLIENT_ID="cid", YOUTUBE_CLIENT_SECRET="csec", YOUTUBE_REFRESH_TOKEN="rtok")
+yt_scope = ["https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"]
+yt_urls = []
+def ytpost(url, **kw):
+    yt_urls.append(url)
+    if url.endswith("/token"):
+        return SR({"access_token": "ya29.secret"})
+    assert url.endswith("/tokeninfo") and kw["data"]["access_token"] == "ya29.secret"
+    return SR({"scope": yt_scope[0]})
+publisher.requests.post = ytpost
+publisher.requests.get = lambda url, **kw: yt_urls.append(url) or SR({"items": [{"snippet": {"title": "ClippingCartelHQ"}}]})
+assert publisher.YouTube().whoami() == "ClippingCartelHQ (permissions: upload + read)"
+assert not any("upload/youtube" in u or "secret" in u for u in yt_urls)  # no upload, no token in a URL
+yt_scope[0] = "https://www.googleapis.com/auth/youtube.readonly"
+try:
+    publisher.YouTube().whoami(); raise AssertionError("missing upload scope not caught")
+except publisher.Rejected as e:
+    assert "upload" in str(e) and "ClippingCartelHQ" in str(e)
+for k in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
+    del os.environ[k]
+
 # Redo queue: an entry leaves only once handled.
 rs = {"redo": [{"campaign": "C", "moment": {"id": "m#redo-fit"}}, {"campaign": "C", "moment": {"id": "n#redo-full"}}]}
 clipper.done_redo(rs, {"id": "m#redo-fit"})  # not marked as a redo moment: untouched
