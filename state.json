@@ -78,7 +78,8 @@
   "BoldSleepyTireOSkomodo-Z96gRrlKfi4pJ36a",
   "ToughLongReubenFUNgineer-K0TmCIjW-y_yodk1",
   "FriendlyAlertLadiesTebowing-z6kn1QuuKFi3RfpC",
-  "SparklingFancyNostrilBrokeBack-Fi2ZZsW_800xpqrV"
+  "SparklingFancyNostrilBrokeBack-Fi2ZZsW_800xpqrV",
+  "PlainPoisedArugulaItsBoshyTime-KKIEo06jVWRRqzRB"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -154,6 +155,36 @@
    "campaign": "JasonTheWeen",
    "caption": "Jason Dies\n\nJasonTheWeen #JasonTheWeen",
    "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000"
+  },
+  "110c19fc0c33": {
+   "source": "https://www.twitch.tv/jasontheween/clip/PlainPoisedArugulaItsBoshyTime-KKIEo06jVWRRqzRB",
+   "campaign": "JasonTheWeen",
+   "caption": "Core Wins First Game Of New Season\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000",
+   "layout": "split",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "msg_id": 55,
+   "tg_file_id": "BAACAgQAAxkDAAM3axpxNDNls0yMlEcgyazyFkc7AQgAAsQkAAKvWNlQCSQIavILEO49BA",
+   "file_ref": "supabase:clips/110c19fc0c33.mp4",
+   "moment": {
+    "id": "PlainPoisedArugulaItsBoshyTime-KKIEo06jVWRRqzRB",
+    "url": "https://www.twitch.tv/jasontheween/clip/PlainPoisedArugulaItsBoshyTime-KKIEo06jVWRRqzRB",
+    "title": "Core Wins First Game Of New Season",
+    "who": "jasontheween",
+    "views": 100,
+    "section": null,
+    "game_id": "33214",
+    "duration": 39,
+    "created_at": "2026-12-08T02:28:21Z",
+    "score": 59,
+    "hook": "Where he's ready somebody.",
+    "reason": "gaming: strongest on emotion and standalone; minus weak hook"
+   }
   }
  },
  "done": {},
@@ -228,6 +259,24 @@
    "hook": "Yeah, I'm dropping them.",
    "template": "split",
    "sent": "2026-12-09",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
+  },
+  "110c19fc0c33": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/PlainPoisedArugulaItsBoshyTime-KKIEo06jVWRRqzRB",
+   "section": null,
+   "score": 59,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "Where he's ready somebody.",
+   "template": "split",
+   "sent": "2026-12-10",
    "status": "pending",
    "posts": {},
    "views": {},
