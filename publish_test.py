@@ -23,7 +23,7 @@ def main():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1080x1920:duration=5:rate=30",
                         "-f", "lavfi", "-i", "sine=frequency=440:duration=5", "-shortest", "-pix_fmt", "yuv420p",
                         "-c:v", "libx264", "-c:a", "aac", str(clip)], check=True)
-        meta = {"title": "ClippingCartelHQ private test #Shorts", "tags": [], "test": True, "visibility": "private"}
+        meta = {"title": "ClippingViralHQ private test #Shorts", "tags": [], "test": True, "visibility": "private"}
         for p, b in publisher.DIRECT.items():
             name = publisher.NAMES[p]
             if not b.available():
@@ -32,7 +32,7 @@ def main():
             try:
                 who = b.whoami() if p != "x" else "(X sign-in check skipped: it costs money)"
                 if p in publisher.PRIVATE_OK:
-                    post = b.publish(p, str(clip), "ClippingCartelHQ private test. Safe to delete.", meta)
+                    post = b.publish(p, str(clip), "ClippingViralHQ private test. Safe to delete.", meta)
                     if p == "youtube" and post.get("privacy") != "private":
                         raise RuntimeError(f"YouTube reports privacy {post.get('privacy')!r}, expected private")
                     lines.append(f"✅ {name} ({who}): private test upload {post.get('url') or post.get('id')} "

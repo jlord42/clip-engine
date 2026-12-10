@@ -1,7 +1,7 @@
 # Owner setup: connect the accounts (free route, one time)
 
 Updated 2026-12-09. Route chosen by the owner: **free official APIs, no Postiz, no subscriptions.**
-Nothing here creates a new social account: it connects the existing ClippingCartelHQ accounts.
+Nothing here creates a new social account: it connects the existing ClippingViralHQ accounts.
 
 **Where secrets go:** https://github.com/jlord42/clip-engine/settings/secrets/actions → *Secrets* tab →
 **New repository secret**. Paste keys only there, never in chat. After each part, tell Claude "added <part>":
@@ -24,10 +24,10 @@ Telegram says "TEST MODE". Going live = you tell Claude "approve the live test" 
 | 7 | X | paid per use | prepared; needs your approval first |
 
 ## 2. YouTube (Google OAuth + YouTube Data API)
-1. Go to https://console.cloud.google.com and sign in with the Google account that owns the ClippingCartelHQ channel.
-   Top bar → project picker → **New project** → name `clippingcartelhq` → Create (no billing needed).
+1. Go to https://console.cloud.google.com and sign in with the Google account that owns the ClippingViralHQ channel.
+   Top bar → project picker → **New project** → name `clippingviralhq` → Create (no billing needed).
 2. Menu → **APIs & Services → Library** → search **YouTube Data API v3** → **Enable**.
-3. Menu → **Google Auth Platform** (or *OAuth consent screen*) → Get started → app name `ClippingCartelHQ`, your
+3. Menu → **Google Auth Platform** (or *OAuth consent screen*) → Get started → app name `ClippingViralHQ`, your
    support email → Audience **External** → Create. Then **Audience → Publish app** (status "In production").
    This matters: in "Testing" the connection expires every 7 days. No Google verification is needed for your own use.
 4. **Clients → Create client** → type **Web application** → under *Authorised redirect URIs* add
@@ -36,8 +36,8 @@ Telegram says "TEST MODE". Going live = you tell Claude "approve the live test" 
    credentials** → paste the Client ID and Client secret.
 6. Left box "Input your own scopes": paste
    `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`
-   → **Authorize APIs** → pick your Google account → **choose the ClippingCartelHQ channel** → if Google says
-   "hasn't verified this app": **Advanced → Go to ClippingCartelHQ** → Allow.
+   → **Authorize APIs** → pick your Google account → **choose the ClippingViralHQ channel** → if Google says
+   "hasn't verified this app": **Advanced → Go to ClippingViralHQ** → Allow.
 7. Step 2 → **Exchange authorization code for tokens** → copy the **Refresh token**.
 8. GitHub secrets: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.
 
@@ -49,9 +49,9 @@ free YouTube API audit (unaudited projects are forced to private); Claude prepar
    Creator (skip if already professional). The account must be public.
 2. Go to https://developers.facebook.com → log in (a Meta developer login is required; the app is private and is
    not shown on your profile) → **My Apps → Create app** → use case **Other** → type **Business** → name
-   `ClippingCartelHQ` → Create.
+   `ClippingViralHQ` → Create.
 3. On the app: **Instagram → Set up** → **API setup with Instagram login** → section **Generate access tokens**
-   → **Add account** → log in as the ClippingCartelHQ Instagram account → Allow.
+   → **Add account** → log in as the ClippingViralHQ Instagram account → Allow.
    (If asked to accept a tester invite: Instagram app → Settings → *Website permissions → Apps and websites →
    Tester invites* → Accept.)
 4. Press **Generate token** next to the account → copy it.
@@ -81,7 +81,7 @@ handles branded-content disclosure and sees TikTok's consent text before anythin
 tools that upload to accounts a team manages. Unaudited Direct Post is private-only, max 5 users a day, and the
 account itself must be private. A Telegram bot is unlikely to pass that audit.
 What the inbox route still needs (all free):
-1. A developer account at developers.tiktok.com (log in with the ClippingCartelHQ TikTok).
+1. A developer account at developers.tiktok.com (log in with the ClippingViralHQ TikTok).
 2. An app with: icon, description, category, **website URL, Terms of Service URL, Privacy Policy URL** (Claude
    will publish these as simple free GitHub Pages), products **Login Kit** + **Content Posting API**, scopes
    `user.info.basic` + `video.upload`, a redirect URL (Claude provides), and a short **demo video** of the flow.
@@ -96,7 +96,7 @@ Code is ready (`publisher.X`). X API has no free posting tier; it is pay-per-use
 - Reading a post's views: $0.005 per read. The bot reads X stats once a day for 30 days → about $0.15 per clip.
 - Rough total: **about $0.20 per clip** posted and tracked. X gives $20 free credit after the first purchase.
 Nothing is connected or bought until you say so. Steps when approved: developer.x.com (logged in as
-ClippingCartelHQ) → Project + App → User authentication: *Read and write* → Keys and tokens → API Key + Secret,
+ClippingViralHQ) → Project + App → User authentication: *Read and write* → Keys and tokens → API Key + Secret,
 Access Token + Secret → GitHub secrets `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_SECRET`.
 
 ## Campaign submission: what stays manual

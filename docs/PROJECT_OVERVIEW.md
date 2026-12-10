@@ -1,6 +1,6 @@
 # Project overview
 
-**ClippingCartelHQ** is a multi-campaign, multi-creator clipping business: as many suitable Content Rewards (and
+**ClippingViralHQ** is a multi-campaign, multi-creator clipping business: as many suitable Content Rewards (and
 similar) campaigns as possible, sourcing Twitch streamers, YouTubers, podcasts, gaming, comedy and entertainment
 creators. JasonTheWeen is only the first campaign; nothing in the engine is specific to him or to Twitch.
 
@@ -17,7 +17,7 @@ The owner is new to coding: replies end with short, plain next steps and links.
 **Live campaigns:** see `campaigns.json` (JasonTheWeen, a $9,000 pool, Twitch). Candidates the owner may join:
 Tom Segura, Jo Koy (comedy specials, footage via files after joining). See `tasks/BACKLOG.md`.
 
-**Accounts (owner-reported 2026-12-07):** ClippingCartelHQ accounts on TikTok, Instagram, YouTube and X are created
+**Accounts (owner-reported 2026-12-07):** ClippingViralHQ accounts on TikTok, Instagram, YouTube and X are created
 and **connected to Whop**; a separate business email exists. Not yet set up or tested: Buffer, any automated
 publishing, and a Content Rewards submission + approval end to end. Status table: `docs/API_INTEGRATIONS.md`.
 
