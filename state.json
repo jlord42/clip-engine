@@ -106,7 +106,16 @@
   "PlausibleSwissFungusFutureMan-YP3QtnGrmYydxCn6",
   "UnusualRockyWallabyPraiseIt-wLb2qZCmnjM5uV9a",
   "TriumphantBloodyGalagoUnSane-WkEozwW5jX6IvyyD",
-  "IntelligentSaltyTruffleShadyLulu-CrCDAlcC-gY35W-1"
+  "IntelligentSaltyTruffleShadyLulu-CrCDAlcC-gY35W-1",
+  "HedonisticPeppyHornetDBstyle-9QSdalfQYs26RE9b",
+  "EvilHungryPuppyEleGiggle-qepaxNI1KA-xcpni",
+  "BlueTriangularMangoNotATK-i0EJo4Zll0uX2aD7",
+  "PolishedAssiduousAppleWutFace-oYIj_sioTRJigUPp",
+  "NeighborlyPoliteDadBleedPurple-CRlPN02DGuEo5a-L",
+  "FurryPlausibleTruffleYouDontSay-BfcJ1IstLOUgU-m4",
+  "PlayfulSucculentZebraPeteZarollTie-sCRfoFzrx1N04k8-",
+  "InventiveOptimisticOctopusKevinTurtle-JNSjyovuCpe3RgCQ",
+  "PatientEnchantingMartenKappaPride-p7vwXNRHOLOAmYXu"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -332,6 +341,36 @@
     "hook": "We go now I",
     "reason": "gaming: strongest on standalone and campaign; minus weak hook, ends mid-thought"
    }
+  },
+  "d169fdbc7905": {
+   "source": "https://www.twitch.tv/jasontheween/clip/PatientEnchantingMartenKappaPride-p7vwXNRHOLOAmYXu",
+   "campaign": "JasonTheWeen",
+   "caption": "Did you get lost?\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000",
+   "layout": "split",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "msg_id": 64,
+   "tg_file_id": "BAACAgQAAxkDAANAax9Bg_OdASENWDFBXbjcC8dobhkAArkhAAL_pPhQskO2tYTPTek9BA",
+   "file_ref": "supabase:clips/d169fdbc7905.mp4",
+   "moment": {
+    "id": "PatientEnchantingMartenKappaPride-p7vwXNRHOLOAmYXu",
+    "url": "https://www.twitch.tv/jasontheween/clip/PatientEnchantingMartenKappaPride-p7vwXNRHOLOAmYXu",
+    "title": "\ud83d\udd34HELLO\ud83d\udd34SICK AF\ud83d\udd34REVIEWING NOSTALGIA LUNCH EATS\ud83d\udd34THE REVIEWER\ud83d\udd34NEW FORTNITE SEASON W THE GUYS\ud83d\udd34#EpicPartner\ud83d\udd34#fortniteissoepic",
+    "who": "jasontheween",
+    "views": 100,
+    "section": null,
+    "game_id": "33214",
+    "duration": 37.6,
+    "created_at": "2026-12-07T02:27:50Z",
+    "score": 48,
+    "hook": "I'm not seeing a door's hammer anywhere.",
+    "reason": "gaming: strongest on standalone and value; minus weak hook"
+   }
   }
  },
  "done": {},
@@ -500,8 +539,26 @@
    "posts": {},
    "views": {},
    "earnings_usd": null
+  },
+  "d169fdbc7905": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/PatientEnchantingMartenKappaPride-p7vwXNRHOLOAmYXu",
+   "section": null,
+   "score": 48,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "I'm not seeing a door's hammer anywhere.",
+   "template": "split",
+   "sent": "2026-12-14",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
   }
  },
  "publish": {},
- "stats_at": 1797153030.2063804
+ "stats_at": 1797210383.439049
 }
