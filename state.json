@@ -136,7 +136,10 @@
   "ExcitedCuriousCodPanicVis-mB_6Ps_Psk31EBru",
   "ShinyInterestingWaspOhMyDog-rLNoCwTNsgqBvjpV",
   "CrazyHandsomeSeahorseTheRinger-IN8BUTIg12KZz-9W",
-  "AgileExcitedRedpandaStoneLightning-5nHxgo1RjGtUcedG"
+  "AgileExcitedRedpandaStoneLightning-5nHxgo1RjGtUcedG",
+  "HonorableBlightedSalsifyGOWSkull-kNKJFlFW9gb0GAHA",
+  "PhilanthropicFancyDogKappaWealth-LXnJiZk9DWIkTnCq",
+  "WrongBovineMochaWTRuck-Zh8Fqy7dwQjnagtn"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -422,6 +425,36 @@
     "hook": "How's he doing that?",
     "reason": "gaming: strongest on standalone and retention"
    }
+  },
+  "7b827907290e": {
+   "source": "https://www.twitch.tv/jasontheween/clip/WrongBovineMochaWTRuck-Zh8Fqy7dwQjnagtn",
+   "campaign": "JasonTheWeen",
+   "caption": "jason gets a clean squad wipe\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000",
+   "layout": "split",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "msg_id": 68,
+   "tg_file_id": "BAACAgQAAxkDAANEayLTWXbKflaCZ9EOpV2a39K1bvkAAiQnAALrvBhRJEDM9wP0YYw9BA",
+   "file_ref": "supabase:clips/7b827907290e.mp4",
+   "moment": {
+    "id": "WrongBovineMochaWTRuck-Zh8Fqy7dwQjnagtn",
+    "url": "https://www.twitch.tv/jasontheween/clip/WrongBovineMochaWTRuck-Zh8Fqy7dwQjnagtn",
+    "title": "jason gets a clean squad wipe",
+    "who": "jasontheween",
+    "views": 102,
+    "section": null,
+    "game_id": "33214",
+    "duration": 30,
+    "created_at": "2026-12-10T20:00:44Z",
+    "score": 12,
+    "hook": "I need bandages.",
+    "reason": "gaming: strongest on retention and standalone; minus weak hook, ends mid-thought"
+   }
   }
  },
  "done": {},
@@ -626,8 +659,26 @@
    "posts": {},
    "views": {},
    "earnings_usd": null
+  },
+  "7b827907290e": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/WrongBovineMochaWTRuck-Zh8Fqy7dwQjnagtn",
+   "section": null,
+   "score": 12,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "I need bandages.",
+   "template": "split",
+   "sent": "2026-12-16",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
   }
  },
  "publish": {},
- "stats_at": 1797403155.4778104
+ "stats_at": 1797444346.3360054
 }
