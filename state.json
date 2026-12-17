@@ -146,7 +146,10 @@
   "ModernAmazingGoshawkSoBayed-5qMEGMuWARUyQj4g",
   "ImportantSpookyDeerOMGScoots-Og2AEjk4c_GVt9Et",
   "CuriousHungryHumanUWot-FjoIcT-Y7nFYnLvQ",
-  "BillowingFitPancakeKappaPride-QSqf10AaXOxK_Sxs"
+  "BillowingFitPancakeKappaPride-QSqf10AaXOxK_Sxs",
+  "PatientToughWaterPogChamp-ymK3m9nlrkJGTzKs",
+  "MildPerfectPuffinKeyboardCat-HvXOuWCSJHFQx7Wd",
+  "StylishSourShieldDancingBanana-K1bgleukzL4RPbLC"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -462,6 +465,36 @@
     "hook": "I need bandages.",
     "reason": "gaming: strongest on retention and standalone; minus weak hook, ends mid-thought"
    }
+  },
+  "462e36154049": {
+   "source": "https://www.twitch.tv/jasontheween/clip/MildPerfectPuffinKeyboardCat-HvXOuWCSJHFQx7Wd",
+   "campaign": "JasonTheWeen",
+   "caption": "And that log will be a awesome fight.\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000",
+   "layout": "split",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "msg_id": 71,
+   "tg_file_id": "BAACAgQAAxkDAANHayP782wqdZ916-8TOYtGFA5uX7oAAnojAAJIkyFR08NcXqNFbp09BA",
+   "file_ref": "supabase:clips/462e36154049.mp4",
+   "moment": {
+    "id": "MildPerfectPuffinKeyboardCat-HvXOuWCSJHFQx7Wd",
+    "url": "https://www.twitch.tv/jasontheween/clip/MildPerfectPuffinKeyboardCat-HvXOuWCSJHFQx7Wd",
+    "title": "geeg",
+    "who": "jasontheween",
+    "views": 113,
+    "section": null,
+    "game_id": "516575",
+    "duration": 33.8,
+    "created_at": "2026-12-16T21:34:56Z",
+    "score": 13,
+    "hook": "and that log will be a awesome fight.",
+    "reason": "gaming: strongest on retention and value; minus weak hook, starts without context"
+   }
   }
  },
  "done": {},
@@ -684,8 +717,26 @@
    "posts": {},
    "views": {},
    "earnings_usd": null
+  },
+  "462e36154049": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/MildPerfectPuffinKeyboardCat-HvXOuWCSJHFQx7Wd",
+   "section": null,
+   "score": 13,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "and that log will be a awesome fight.",
+   "template": "split",
+   "sent": "2026-12-17",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
   }
  },
  "publish": {},
- "stats_at": 1797492181.4269836
+ "stats_at": 1797520284.3178625
 }
