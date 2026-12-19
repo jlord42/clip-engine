@@ -2,6 +2,7 @@
 
 Newest first. Format: date · decision · why.
 
+- 2026-12-10 · Brand is ClippingViralHQ (was ClippingCartelHQ) · owner renamed the YouTube channel; Supabase project keeps its old name.
 - 2026-12-09 · Free route only: direct YouTube + Instagram first, TikTok prepared, X only after cost approval; no Postiz · owner.
 - 2026-12-09 · Test mode by default (repo variable PUBLISH_MODE unset): YouTube/TikTok private, Instagram/X not posted; clips approved in test mode never go public later · owner: no public posts until an approved controlled live test.
 - 2026-12-09 · Instagram via "Instagram Login" dashboard token (no Facebook Page), refreshed weekly into the private Supabase table app_tokens · simplest one-time step for a phone-first owner; a rotating token can't live in the public repo.

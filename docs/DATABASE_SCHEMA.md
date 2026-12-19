@@ -37,7 +37,7 @@ Meanings of engine settings: README "Sources" and "Campaign rules".
 
 Destructive edits (clearing `done`, deleting campaigns) need the owner's OK.
 
-### Supabase (project clippingcartelhq, private)
+### Supabase (project clippingcartelhq, private; named before the brand became ClippingViralHQ)
 - Storage bucket `clips` (private, mp4, 50 MB): finished clips until published/rejected/7 days.
 - Table `public.app_tokens` (name, value, updated_at): rotating OAuth tokens (Instagram). Row security on, no
   policies, no anon/authenticated privileges.

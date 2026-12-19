@@ -324,14 +324,36 @@ def tget(url, **kw):
     if "refresh_access_token" in url:
         assert kw["params"]["access_token"] == "igsecret-stored"
         return SR({"access_token": "igsecret-refreshed", "expires_in": 5184000})
-    return SR({"username": "clippingcartelhq"})
+    return SR({"username": "clippingviralhq"})
 publisher.requests.get = tget
 publisher.requests.post = lambda url, **kw: saved_tok.update(kw["json"]) or SR({})
-assert publisher.Instagram().whoami() == "@clippingcartelhq"
+assert publisher.Instagram().whoami() == "@clippingviralhq"
 assert saved_tok["name"] == "instagram" and saved_tok["value"] == "igsecret-refreshed"
 assert all("Authorization" not in h for h in hdrs if "apikey" in h)  # new sb_secret_ keys go in apikey only
 assert "graph.instagram.com" in publisher.Instagram().API
 for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "IG_ACCESS_TOKEN"):
+    del os.environ[k]
+
+# YouTube connection check: names the channel and proves both permissions were granted, without uploading.
+os.environ.update(YOUTUBE_CLIENT_ID="cid", YOUTUBE_CLIENT_SECRET="csec", YOUTUBE_REFRESH_TOKEN="rtok")
+yt_scope = ["https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"]
+yt_urls = []
+def ytpost(url, **kw):
+    yt_urls.append(url)
+    if url.endswith("/token"):
+        return SR({"access_token": "ya29.secret"})
+    assert url.endswith("/tokeninfo") and kw["data"]["access_token"] == "ya29.secret"
+    return SR({"scope": yt_scope[0]})
+publisher.requests.post = ytpost
+publisher.requests.get = lambda url, **kw: yt_urls.append(url) or SR({"items": [{"snippet": {"title": "ClippingViralHQ"}}]})
+assert publisher.YouTube().whoami() == "ClippingViralHQ (permissions: upload + read)"
+assert not any("upload/youtube" in u or "secret" in u for u in yt_urls)  # no upload, no token in a URL
+yt_scope[0] = "https://www.googleapis.com/auth/youtube.readonly"
+try:
+    publisher.YouTube().whoami(); raise AssertionError("missing upload scope not caught")
+except publisher.Rejected as e:
+    assert "upload" in str(e) and "ClippingViralHQ" in str(e)
+for k in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
     del os.environ[k]
 
 # Redo queue: an entry leaves only once handled.
@@ -340,4 +362,25 @@ clipper.done_redo(rs, {"id": "m#redo-fit"})  # not marked as a redo moment: unto
 assert len(rs["redo"]) == 2
 clipper.done_redo(rs, {"id": "m#redo-fit", "redo": True})
 assert [r["moment"]["id"] for r in rs["redo"]] == ["n#redo-full"]
+# Private publishing test: YouTube upload forced private (even with PUBLISH_MODE=live), Instagram sign-in only.
+import publish_test  # noqa: E402
+os.environ["PUBLISH_MODE"] = "live"
+calls_pt, msgs_pt = {}, []
+class PY(publisher.Backend):
+    name = "y"
+    def available(self): return True
+    def whoami(self): return "ClippingViralHQ"
+    def publish(self, platform, video, text, meta):
+        calls_pt[platform] = meta; return {"id": "v1", "url": "https://www.youtube.com/shorts/v1", "privacy": meta["visibility"]}
+class PI(PY):
+    def whoami(self): return "@clippingviralhq"
+    def publish(self, *a): raise AssertionError("Instagram must never be posted in the private test")
+class Off(publisher.Backend):
+    def available(self): return False
+publisher.DIRECT.update(youtube=PY(), instagram=PI(), x=Off(), tiktok=Off())
+publish_test.tg = lambda m, **kw: msgs_pt.append(kw["data"]["text"])
+assert publish_test.main() == 0
+assert calls_pt["youtube"]["visibility"] == "private" and list(calls_pt) == ["youtube"]
+assert "https://www.youtube.com/shorts/v1 [private]" in msgs_pt[0] and "@clippingviralhq" in msgs_pt[0], msgs_pt
+assert os.environ["PUBLISH_MODE"] == "test"
 print("publish tests passed")
