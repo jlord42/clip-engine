@@ -174,7 +174,9 @@
   "ScrumptiousPeacefulHerringPeteZarollTie-EewbJgFnFXx5E910",
   "SlipperyAntsyCheesecakeHumbleLife-1upEP52MuRwfVSjE",
   "SpookyImportantWeaselDeIlluminati-_-hHNk6Ns603bXXq",
-  "ColorfulEnergeticWoodcockAliens-efuuicoxm7DrPxMp"
+  "ColorfulEnergeticWoodcockAliens-efuuicoxm7DrPxMp",
+  "WonderfulTastyDotterelTriHard-M4HwattB2iTckIOQ",
+  "TenaciousSparklingHorseradishNotLikeThis-f5qFmFe9lTxyr96n"
  ],
  "pending": {
   "307bebd6a15e": {
@@ -550,6 +552,36 @@
     "hook": "What the fuck?",
     "reason": "gaming: strongest on emotion and standalone"
    }
+  },
+  "1bb4b4c781ed": {
+   "source": "https://www.twitch.tv/jasontheween/clip/TenaciousSparklingHorseradishNotLikeThis-f5qFmFe9lTxyr96n",
+   "campaign": "JasonTheWeen",
+   "caption": "first person pov\n\nJasonTheWeen #JasonTheWeen",
+   "checklist": "Post on: TikTok, Instagram Reels, YouTube Shorts, X\n\u2022 Submit the link on Whop within 30 minutes of posting\n\u2022 Account audience mostly USA/UK/CA/AU/NZ, in a gaming/streamer niche\n\u2022 Never negative about Jason, no hate farming, no logos, no botting or reposts\n\u2022 Pool campaign: approved views across all your clips must reach 700,000",
+   "layout": "split",
+   "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+   ],
+   "msg_id": 75,
+   "tg_file_id": "BAACAgQAAxkDAANLayfY5vCObmuTG0vo5IMvD4NDoo4AAhwjAAJBE0FR7-7116-dJ3Y9BA",
+   "file_ref": "supabase:clips/1bb4b4c781ed.mp4",
+   "moment": {
+    "id": "TenaciousSparklingHorseradishNotLikeThis-f5qFmFe9lTxyr96n",
+    "url": "https://www.twitch.tv/jasontheween/clip/TenaciousSparklingHorseradishNotLikeThis-f5qFmFe9lTxyr96n",
+    "title": "first person pov",
+    "who": "jasontheween",
+    "views": 101,
+    "section": null,
+    "game_id": "33214",
+    "duration": 36.7,
+    "created_at": "2026-12-18T19:26:27Z",
+    "score": 16,
+    "hook": "Wait, why am I not in first person out of the sky this is wheeler.",
+    "reason": "gaming: strongest on standalone and retention; minus weak hook, dead air"
+   }
   }
  },
  "done": {},
@@ -808,8 +840,26 @@
    "posts": {},
    "views": {},
    "earnings_usd": null
+  },
+  "1bb4b4c781ed": {
+   "campaign": "JasonTheWeen",
+   "creator": "JasonTheWeen",
+   "category": "gaming",
+   "source_platform": "twitch.tv",
+   "source_url": "https://www.twitch.tv/jasontheween/clip/TenaciousSparklingHorseradishNotLikeThis-f5qFmFe9lTxyr96n",
+   "section": null,
+   "score": 16,
+   "score_basis": "rule-based",
+   "confidence": "medium",
+   "hook": "Wait, why am I not in first person out of the sky this is wheeler.",
+   "template": "split",
+   "sent": "2026-12-20",
+   "status": "pending",
+   "posts": {},
+   "views": {},
+   "earnings_usd": null
   }
  },
  "publish": {},
- "stats_at": 1797748511.5181184
+ "stats_at": 1797773468.469364
 }
